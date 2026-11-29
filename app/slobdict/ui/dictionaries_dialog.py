@@ -154,7 +154,10 @@ class DictionariesDialog(Adw.Window):
                 self._catalog_source_display(source),
             ) if value
         )
-        row = Adw.ActionRow(title=dictionary.name, subtitle=subtitle_text)
+        row = Adw.ActionRow()
+        row.set_use_markup(False)
+        row.set_title(dictionary.name)
+        row.set_subtitle(subtitle_text)
         row.set_activatable(True)
         row.connect("activated", self._on_catalog_row_activated, source, dictionary)
         switch = Gtk.Switch()
@@ -179,7 +182,10 @@ class DictionariesDialog(Adw.Window):
             GLib.format_size(size) if size is not None else "",
             self._catalog_source_display(dict_info.get("catalog_source", "")),
         ) if value)
-        row = Adw.ActionRow(title=dict_info.get('label', ''), subtitle=subtitle)
+        row = Adw.ActionRow()
+        row.set_use_markup(False)
+        row.set_title(dict_info.get('label', ''))
+        row.set_subtitle(subtitle)
         row.set_activatable(True)
         row.connect("activated", self._on_installed_row_activated, dict_info)
 
