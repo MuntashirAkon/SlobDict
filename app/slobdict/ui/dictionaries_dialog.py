@@ -5,9 +5,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Pango", "1.0")
 
-from gi.repository import Gtk, Adw, Gio, GLib, Pango
+from gi.repository import Gtk, Adw, GLib, Pango
 from typing import Dict, Any, Optional
 import threading
+from urllib.parse import urlparse
+from gettext import ngettext
 from ..backend.slob_client import SlobClient
 from ..utils.i18n import _
 
@@ -25,6 +27,7 @@ class DictionariesDialog(Adw.Window):
         
         self.slob_client = slob_client
         self.dict_manager = slob_client.dict_manager
+        self.catalog_manager = slob_client.catalog_manager
         
         # Main box
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -41,10 +44,17 @@ class DictionariesDialog(Adw.Window):
         add_button.set_tooltip_text(_("Add dictionary"))
         add_button.connect("clicked", self._on_add_clicked)
         header_bar.pack_start(add_button)
-        
+
         # Title (center)
         title_label = Adw.WindowTitle(title=_("Dictionaries"), subtitle=None)
         header_bar.set_title_widget(title_label)
+
+        # Catalogs button (right)
+        catalogs_button = Gtk.Button()
+        catalogs_button.set_icon_name("view-list-symbolic")
+        catalogs_button.set_tooltip_text(_("Manage catalogs"))
+        catalogs_button.connect("clicked", self._on_catalogs_clicked)
+        header_bar.pack_end(catalogs_button)
         
         # Scrollable list
         scrolled = Gtk.ScrolledWindow()
@@ -67,6 +77,11 @@ class DictionariesDialog(Adw.Window):
         
         # Load dictionaries
         self._refresh_list()
+        threading.Thread(target=self._load_catalogs_in_background, daemon=True).start()
+
+    def _load_catalogs_in_background(self) -> None:
+        self.catalog_manager.load_configured_catalogs()
+        GLib.idle_add(self._refresh_list)
 
     def _refresh_list(self) -> None:
         """Refresh the dictionary list."""
@@ -79,16 +94,71 @@ class DictionariesDialog(Adw.Window):
         
         dictionaries = self.dict_manager.get_dictionaries()
         
-        if not dictionaries:
+        installed_keys = set()
+        for dict_info in dictionaries:
+            if dict_info.get('catalog_source') and dict_info.get('catalog_dictionary_id'):
+                installed_keys.add((dict_info['catalog_source'], dict_info['catalog_dictionary_id']))
+
+        has_catalog_entries = any(
+            (catalog.source, item.id) not in installed_keys
+            for catalog in self.catalog_manager.get_all_catalogs()
+            for item in catalog.dictionaries
+        )
+        if not dictionaries and not has_catalog_entries:
             empty_row = Gtk.ListBoxRow()
             empty_row.set_selectable(False)
             empty_row.set_activatable(False)
             empty_row.set_child(self.empty_label)
             self.list_box.append(empty_row)
         else:
+            rows = []
             for dict_info in dictionaries:
-                row = self._create_dict_row(dict_info)
+                language = dict_info.get("catalog_lang") or dict_info.get("lang") or ""
+                rows.append((True, language, dict_info.get("label", ""), dict_info))
+            for catalog in self.catalog_manager.get_all_catalogs():
+                for item in catalog.dictionaries:
+                    if (catalog.source, item.id) not in installed_keys:
+                        rows.append((False, item.lang, item.name, (catalog.source, item)))
+
+            rows.sort(key=lambda item: (
+                not item[0],
+                not bool(item[1]),
+                item[1].casefold(),
+                item[2].casefold(),
+            ))
+            for downloaded, _language, _name, payload in rows:
+                row = self._create_dict_row(payload) if downloaded else self._create_catalog_row(*payload)
                 self.list_box.append(row)
+
+    def _create_catalog_row(self, source: str, dictionary) -> Gtk.Box:
+        """Create an install-on-enable row for an available catalog entry."""
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        row.set_margin_top(12)
+        row.set_margin_bottom(12)
+        row.set_margin_start(12)
+        row.set_margin_end(12)
+        details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        details.set_hexpand(True)
+        name = Gtk.Label(label=dictionary.name)
+        name.set_css_classes(["heading"])
+        name.set_halign(Gtk.Align.START)
+        name.set_ellipsize(Pango.EllipsizeMode.END)
+        details.append(name)
+        subtitle_text = " · ".join(
+            value for value in (dictionary.lang, dictionary.category, source) if value
+        )
+        subtitle = Gtk.Label(label=subtitle_text)
+        subtitle.set_css_classes(["dim-label", "caption"])
+        subtitle.set_halign(Gtk.Align.START)
+        subtitle.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+        details.append(subtitle)
+        row.append(details)
+        switch = Gtk.Switch()
+        switch.set_valign(Gtk.Align.CENTER)
+        switch.set_tooltip_text(_("Download and enable this dictionary"))
+        switch.connect("notify::active", self._on_catalog_switch_toggled, source, dictionary.id)
+        row.append(switch)
+        return row
 
     def _create_dict_row(self, dict_info: Dict[str, Any]) -> Gtk.Box:
         """Create a row for a dictionary."""
@@ -111,8 +181,6 @@ class DictionariesDialog(Adw.Window):
         left_box.append(name_label)
         
         # Item count
-        from gettext import ngettext
-
         item_count = dict_info.get('blob_count', -1)
         count_text = ngettext("%d item", "%d items", item_count) % item_count if item_count >= 0 else _("Items unknown")
         count_label = Gtk.Label(label=count_text)
@@ -130,6 +198,17 @@ class DictionariesDialog(Adw.Window):
         
         # Right side: controls
         controls_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+
+        update_entry = self._catalog_update_for(dict_info)
+        if update_entry:
+            update_button = Gtk.Button()
+            update_button.set_icon_name("software-update-available-symbolic")
+            update_button.set_tooltip_text(_("Install the latest catalog version"))
+            update_button.connect(
+                "clicked", self._on_update_catalog_dictionary_clicked,
+                update_entry[0], update_entry[1].id,
+            )
+            controls_box.append(update_button)
         
         # Info button
         info_button = Gtk.Button()
@@ -159,6 +238,44 @@ class DictionariesDialog(Adw.Window):
         row.append(controls_box)
         
         return row
+
+    def _catalog_update_for(self, dict_info):
+        source = dict_info.get("catalog_source")
+        dictionary_id = dict_info.get("catalog_dictionary_id")
+        if not source or not dictionary_id:
+            return None
+        catalog = self.catalog_manager.get_catalog(source)
+        latest = catalog.get_dictionary(dictionary_id) if catalog else None
+        if latest and (
+            latest.version != dict_info.get("catalog_version")
+            or latest.hash != dict_info.get("catalog_hash")
+        ):
+            return source, latest
+        return None
+
+    def _on_update_catalog_dictionary_clicked(self, button, source: str, dictionary_id: str) -> None:
+        button.set_sensitive(False)
+
+        def update() -> None:
+            error = None
+            try:
+                if not self.slob_client.update_catalog_dictionary(source, dictionary_id, reload=False):
+                    error = _("Dictionary update did not produce an installed file")
+            except Exception as exception:
+                error = str(exception)
+            GLib.idle_add(self._on_catalog_update_complete, button, error)
+
+        threading.Thread(target=update, daemon=True).start()
+
+    def _on_catalog_update_complete(self, button, error: Optional[str]) -> bool:
+        button.set_sensitive(True)
+        if error:
+            self._show_error(_("Could not update dictionary: %s") % error)
+        else:
+            self.slob_client.load_dictionaries()
+            self._refresh_list()
+            self._show_notification(_("Dictionary updated"))
+        return False
 
     def _on_add_clicked(self, button: Gtk.Button) -> None:
         """Handle add dictionary button click."""
@@ -199,6 +316,207 @@ class DictionariesDialog(Adw.Window):
         
         dialog.connect("response", on_response)
         dialog.show()
+
+    def _on_catalogs_clicked(self, button: Gtk.Button) -> None:
+        """Open catalog source management window."""
+        window = Adw.Window()
+        window.set_transient_for(self)
+        window.set_modal(True)
+        window.set_default_size(560, 420)
+        window.set_title(_("Dictionary Catalogs"))
+        self.catalog_window = window
+
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        window.set_content(content)
+        header = Adw.HeaderBar()
+        content.append(header)
+        add_button = Gtk.Button()
+        add_button.set_icon_name("list-add-symbolic")
+        add_button.set_tooltip_text(_("Add catalog"))
+        add_button.connect("clicked", self._on_add_catalog_clicked)
+        header.pack_start(add_button)
+        refresh_button = Gtk.Button()
+        refresh_button.set_icon_name("view-refresh-symbolic")
+        refresh_button.set_tooltip_text(_("Refresh all catalogs"))
+        refresh_button.connect("clicked", self._on_refresh_all_catalogs_clicked)
+        header.pack_end(refresh_button)
+        self.catalog_action_buttons = (add_button, refresh_button)
+
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_vexpand(True)
+        content.append(scrolled)
+        self.catalog_list_box = Gtk.ListBox()
+        self.catalog_list_box.set_selection_mode(Gtk.SelectionMode.NONE)
+        self.catalog_list_box.set_vexpand(True)
+        scrolled.set_child(self.catalog_list_box)
+        self._refresh_catalog_manager_list()
+        window.present()
+
+    def _refresh_catalog_manager_list(self) -> None:
+        while self.catalog_list_box.get_first_child() is not None:
+            self.catalog_list_box.remove(self.catalog_list_box.get_first_child())
+        for source in self.catalog_manager.catalog_sources:
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row.set_margin_top(8)
+            row.set_margin_bottom(8)
+            row.set_margin_start(12)
+            row.set_margin_end(12)
+            label = Gtk.Label(label=source)
+            label.set_halign(Gtk.Align.START)
+            label.set_hexpand(True)
+            label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            row.append(label)
+            refresh = Gtk.Button()
+            refresh.set_icon_name("view-refresh-symbolic")
+            refresh.set_tooltip_text(_("Refresh catalog"))
+            refresh.connect("clicked", self._on_refresh_catalog_clicked, source)
+            row.append(refresh)
+            remove = Gtk.Button()
+            remove.set_icon_name("user-trash-symbolic")
+            remove.set_tooltip_text(_("Remove catalog"))
+            remove.connect("clicked", self._on_remove_catalog_clicked, source)
+            row.append(remove)
+            self.catalog_list_box.append(row)
+        if not self.catalog_manager.catalog_sources:
+            label = Gtk.Label(label=_("No catalogs added"))
+            label.set_halign(Gtk.Align.CENTER)
+            label.set_valign(Gtk.Align.CENTER)
+            label.set_hexpand(True)
+            label.set_vexpand(True)
+            label.set_selectable(False)
+            empty_row = Gtk.ListBoxRow()
+            empty_row.set_selectable(False)
+            empty_row.set_activatable(False)
+            empty_row.set_vexpand(True)
+            empty_row.set_child(label)
+            self.catalog_list_box.append(empty_row)
+
+    def _on_add_catalog_clicked(self, button: Gtk.Button) -> None:
+        dialog = Adw.Window()
+        dialog.set_transient_for(self.catalog_window)
+        dialog.set_modal(True)
+        dialog.set_default_size(460, 150)
+        dialog.set_title(_("Add Dictionary Catalog"))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.set_margin_top(16)
+        box.set_margin_bottom(16)
+        box.set_margin_start(16)
+        box.set_margin_end(16)
+        dialog.set_content(box)
+        entry = Gtk.Entry()
+        entry.set_placeholder_text(_("Catalog URL (https://…)"))
+        box.append(entry)
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        actions.set_halign(Gtk.Align.END)
+        box.append(actions)
+        cancel = Gtk.Button(label=_("Cancel"))
+        cancel.connect("clicked", lambda _button: dialog.close())
+        actions.append(cancel)
+        add = Gtk.Button(label=_("Add"))
+        add.add_css_class("suggested-action")
+        actions.append(add)
+
+        def add_catalog(_button) -> None:
+            source = entry.get_text().strip()
+            if not source:
+                return
+            parsed_source = urlparse(source)
+            if parsed_source.scheme not in ("http", "https") or not parsed_source.netloc:
+                self._show_error(_("Enter a valid HTTP or HTTPS catalog URL."))
+                return
+            dialog.close()
+            self._run_catalog_operation(
+                lambda: self.catalog_manager.add_catalog(source), _("Catalog added")
+            )
+
+        add.connect("clicked", add_catalog)
+        entry.connect("activate", lambda _entry: add_catalog(add))
+        dialog.present()
+
+    def _on_refresh_catalog_clicked(self, button: Gtk.Button, source: str) -> None:
+        self._run_catalog_operation(
+            lambda: self.catalog_manager.load_catalog(source, force_refresh=True),
+            _("Catalog refreshed"),
+        )
+
+    def _on_refresh_all_catalogs_clicked(self, button: Gtk.Button) -> None:
+        sources = list(self.catalog_manager.catalog_sources)
+
+        def refresh_all():
+            errors = []
+            for source in sources:
+                try:
+                    self.catalog_manager.load_catalog(source, force_refresh=True)
+                except Exception as error:
+                    errors.append(f"{source}: {error}")
+            if errors:
+                raise RuntimeError("\n".join(errors))
+            return True
+
+        self._run_catalog_operation(refresh_all, _("Catalogs refreshed"))
+
+    def _on_remove_catalog_clicked(self, button: Gtk.Button, source: str) -> None:
+        self.catalog_manager.remove_catalog(source)
+        self._refresh_catalog_manager_list()
+        self._refresh_list()
+
+    def _run_catalog_operation(self, operation, success_message: str) -> None:
+        if hasattr(self, "catalog_list_box"):
+            self.catalog_list_box.set_sensitive(False)
+        for button in getattr(self, "catalog_action_buttons", ()):
+            button.set_sensitive(False)
+
+        def run() -> None:
+            error = None
+            try:
+                operation()
+            except Exception as exception:
+                error = str(exception)
+            GLib.idle_add(self._on_catalog_operation_complete, error, success_message)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def _on_catalog_operation_complete(self, error: Optional[str], success_message: str) -> bool:
+        if hasattr(self, "catalog_list_box"):
+            self.catalog_list_box.set_sensitive(True)
+            self._refresh_catalog_manager_list()
+        for button in getattr(self, "catalog_action_buttons", ()):
+            button.set_sensitive(True)
+        self._refresh_list()
+        if error:
+            self._show_error(_("Catalog operation failed: %s") % error)
+        else:
+            self._show_notification(success_message)
+        return False
+
+    def _on_catalog_switch_toggled(self, switch, pspec, source: str, dictionary_id: str) -> None:
+        if not switch.get_active():
+            return
+        switch.set_sensitive(False)
+
+        def install() -> None:
+            error = None
+            try:
+                if not self.slob_client.install_catalog_dictionary(
+                    source, dictionary_id, reload=False
+                ):
+                    error = _("Dictionary installation did not produce an installed file")
+            except Exception as exception:
+                error = str(exception)
+            GLib.idle_add(self._on_catalog_install_complete, switch, error)
+
+        threading.Thread(target=install, daemon=True).start()
+
+    def _on_catalog_install_complete(self, switch, error: Optional[str]) -> bool:
+        switch.set_sensitive(True)
+        if error:
+            switch.set_active(False)
+            self._show_error(_("Could not install dictionary: %s") % error)
+        else:
+            self.slob_client.load_dictionaries()
+            self._refresh_list()
+            self._show_notification(_("Dictionary installed and enabled"))
+        return False
 
     def _show_format_selection_dialog(self, source_path: str) -> None:
         """Show dialog to select the dictionary format."""
@@ -299,10 +617,6 @@ class DictionariesDialog(Adw.Window):
 
     def _import_dictionary_with_format(self, source_path: str, source_format: Optional[str] = None) -> None:
         """Import dictionary with specified format in background thread."""
-        # Add spinner/progress indicator
-        spinner = Gtk.Spinner()
-        spinner.start()
-        
         # Create header bar with title
         header_bar = Adw.HeaderBar()
         title_label = Adw.WindowTitle(title=_("Importing Dictionary"), subtitle=None)
@@ -372,6 +686,7 @@ class DictionariesDialog(Adw.Window):
         if error:
             self._show_error(error)
         elif result:
+            self.slob_client.load_dictionaries()
             self._refresh_list()
             self._show_notification(_("Dictionary imported successfully"))
         else:
