@@ -8,10 +8,24 @@ gi.require_version("Pango", "1.0")
 from gi.repository import Gtk, Adw, GLib, Pango
 from typing import Dict, Any, Optional
 import threading
+from functools import lru_cache
 from urllib.parse import urlparse
 from gettext import ngettext
+from icu import Locale
 from ..backend.slob_client import SlobClient
 from ..utils.i18n import _
+
+
+@lru_cache(maxsize=None)
+def _language_display_name(language_code: str) -> str:
+    """Return the language's localized name, falling back to its code."""
+    if not language_code:
+        return ""
+    try:
+        language = Locale.forLanguageTag(language_code.replace("_", "-"))
+        return language.getDisplayLanguage(Locale.getDefault()) or language_code
+    except Exception:
+        return language_code
 
 
 class DictionariesDialog(Adw.Window):
@@ -145,7 +159,9 @@ class DictionariesDialog(Adw.Window):
         name.set_ellipsize(Pango.EllipsizeMode.END)
         details.append(name)
         subtitle_text = " · ".join(
-            value for value in (dictionary.lang, dictionary.category, source) if value
+            value for value in (
+                _language_display_name(dictionary.lang), dictionary.category, source
+            ) if value
         )
         subtitle = Gtk.Label(label=subtitle_text)
         subtitle.set_css_classes(["dim-label", "caption"])
