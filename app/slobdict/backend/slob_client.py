@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 from typing import List, Dict, Optional, Callable, Tuple
 from .dictionary_manager import DictionaryManager
+from .dictionary_catalog_manager import DictionaryCatalogManager
 from .slob import Slob
 from ..utils.structs import DictEntry, DictEntryContent
 
@@ -37,6 +38,7 @@ class SlobClient:
     def __init__(self, on_dictionaries_changed: Optional[Callable] = None):
         """Initialize slob client with dictionary manager."""
         self.dict_manager = DictionaryManager()
+        self.catalog_manager = DictionaryCatalogManager()
         self.data_dir = Path(__file__).parent.parent.parent / "data"
         self.dictionaries: Dict[str, SlobClient.DictInfoInner] = {}
         self.current_request_id: int = -1  # Track current request for cancellation
@@ -92,6 +94,40 @@ class SlobClient:
         if result:
             self.load_dictionaries()  # Reload all dictionaries
         return result
+
+    def install_catalog_dictionary(
+        self, source: str, dictionary_id: str, reload: bool = True
+    ) -> Optional[str]:
+        """Download and import a dictionary entry from a loaded catalog."""
+        catalog = self.catalog_manager.get_catalog(source)
+        dictionary = catalog.get_dictionary(dictionary_id) if catalog else None
+        if dictionary is None:
+            raise ValueError("Dictionary is no longer present in this catalog")
+        filename = self.dict_manager.import_catalog_dictionary(dictionary, source)
+        if filename and reload:
+            self.load_dictionaries()
+        return filename
+
+    def update_catalog_dictionary(
+        self, source: str, dictionary_id: str, reload: bool = True
+    ) -> Optional[str]:
+        """Install the catalog's current version while preserving enabled state."""
+        previous = next((
+            (filename, metadata.copy())
+            for filename, metadata in self.dict_manager.metadata.items()
+            if metadata.get("catalog_source") == source
+            and metadata.get("catalog_dictionary_id") == dictionary_id
+        ), None)
+        filename = self.install_catalog_dictionary(source, dictionary_id, reload=False)
+        if filename and previous:
+            old_filename, old_metadata = previous
+            self.dict_manager.metadata[filename]["enabled"] = old_metadata.get("enabled", True)
+            if old_filename != filename:
+                self.dict_manager.delete_dictionary(old_filename)
+            self.dict_manager._save_metadata()
+        if filename and reload:
+            self.load_dictionaries()
+        return filename
 
     def delete_dictionary(self, filename: str) -> bool:
         """

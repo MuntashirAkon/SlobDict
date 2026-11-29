@@ -6,9 +6,36 @@ import shutil
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 import json
+import hashlib
+import base64
+import re
+import tempfile
+import urllib.request
+import zipfile
+import stat
+from urllib.parse import urlparse
 
 
 logger = logging.getLogger(__name__)
+
+
+_ARCHIVE_METADATA_NAMES = {
+    "__macosx", ".ds_store", ".appledouble", ".lsoverride", ".spotlight-v100",
+    ".trashes", ".fseventsd", "thumbs.db", "ehthumbs.db", "desktop.ini",
+    "$recycle.bin", "recycler", "system volume information", ".directory",
+    "lost+found", ".git", ".svn",
+}
+
+
+def _is_archive_metadata(path: Path) -> bool:
+    """Identify common OS-generated files and folders inside ZIP archives."""
+    for component in path.parts:
+        normalized = component.casefold()
+        if normalized in _ARCHIVE_METADATA_NAMES:
+            return True
+        if normalized.startswith(("._", ".nfs", ".fuse_hidden", ".trash-")):
+            return True
+    return False
 
 
 class DictionaryManager:
@@ -296,8 +323,129 @@ class DictionaryManager:
             logger.warning(f"RuntimeError: {e}")
             raise
         except Exception as e:
-            logger.exception(f"Unexpected error importing dictionary")
+            logger.exception("Unexpected error importing dictionary")
             raise
+
+    def import_catalog_dictionary(self, dictionary, catalog_source: str) -> Optional[str]:
+        """Download, verify, and import a catalog dictionary."""
+        digest = hashlib.new(dictionary.hash_algo.lower().replace("-", ""))
+        parsed_url = urlparse(dictionary.url)
+        compression = dictionary.compression or ""
+        dictionary_type = dictionary.type
+        is_slob = isinstance(dictionary_type, str) and dictionary_type.casefold() == "slob"
+        suffix = Path(parsed_url.path).suffix
+        if is_slob and compression != "zip":
+            suffix = ".slob"
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", dictionary.id).strip("._") or "dictionary"
+        hash_suffix = hashlib.sha256(dictionary.hash.encode("utf-8")).hexdigest()[:16]
+        output_name = f"{safe_name}-{dictionary.version}-{hash_suffix or 'catalog'}"
+
+        with tempfile.NamedTemporaryFile(prefix="slobdict-catalog-", suffix=suffix, delete=False) as tmp_file:
+            temp_path = Path(tmp_file.name)
+        try:
+            size = 0
+            request = urllib.request.Request(dictionary.url)
+            with urllib.request.urlopen(request, timeout=60) as response, temp_path.open('wb') as output:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    digest.update(chunk)
+                    output.write(chunk)
+
+            if dictionary.size and size != dictionary.size:
+                raise ValueError(f"Downloaded size mismatch: expected {dictionary.size}, got {size}")
+            expected_hash = dictionary.hash
+            if re.fullmatch(r"[A-Fa-f0-9]+", expected_hash) and len(expected_hash) == digest.digest_size * 2:
+                expected_bytes = bytes.fromhex(expected_hash)
+            else:
+                padded_hash = expected_hash + "=" * (-len(expected_hash) % 4)
+                expected_bytes = base64.b64decode(padded_hash, validate=True)
+            if digest.digest() != expected_bytes:
+                raise ValueError("Downloaded dictionary hash does not match catalog")
+
+            if compression == "zip":
+                with tempfile.TemporaryDirectory(prefix="slobdict-dict-") as extraction_dir:
+                    extraction_root = Path(extraction_dir).resolve()
+                    with zipfile.ZipFile(temp_path) as archive:
+                        for member in archive.infolist():
+                            destination = (extraction_root / member.filename).resolve()
+                            try:
+                                destination.relative_to(extraction_root)
+                            except ValueError as e:
+                                raise ValueError("Catalog archive contains an unsafe path") from e
+                            if stat.S_ISLNK(member.external_attr >> 16):
+                                raise ValueError("Catalog archive contains a symbolic link")
+                            relative_member_path = destination.relative_to(extraction_root)
+                            if _is_archive_metadata(relative_member_path):
+                                continue
+                            archive.extract(member, extraction_root)
+
+                    files = [
+                        child for child in extraction_root.rglob("*")
+                        if child.is_file() and not _is_archive_metadata(
+                            child.relative_to(extraction_root)
+                        )
+                    ]
+                    if dictionary.path:
+                        relative_path = Path(dictionary.path)
+                        payload_path = (extraction_root / relative_path).resolve()
+                        try:
+                            payload_path.relative_to(extraction_root)
+                        except ValueError as e:
+                            raise ValueError("Catalog archive path is unsafe") from e
+                        if not payload_path.exists():
+                            raise ValueError(f"Catalog archive path was not found: {dictionary.path}")
+                    elif len(files) == 1:
+                        payload_path = files[0]
+                    else:
+                        raise ValueError("ZIP contains multiple files; catalog entry must specify path")
+
+                    if is_slob:
+                        filename = self._import_catalog_slob(payload_path, output_name)
+                    else:
+                        filename = self.import_dictionary(
+                            str(payload_path),
+                            source_format=dictionary_type or None,
+                            output_name=output_name,
+                        )
+            else:
+                if is_slob:
+                    filename = self._import_catalog_slob(temp_path, output_name)
+                else:
+                    filename = self.import_dictionary(
+                        str(temp_path),
+                        source_format=dictionary_type or None,
+                        output_name=output_name,
+                    )
+            if filename:
+                self.metadata[filename].update({
+                    "label": dictionary.name,
+                    "catalog_source": catalog_source,
+                    "catalog_dictionary_id": dictionary.id,
+                    "catalog_lang": dictionary.lang,
+                    "catalog_version": dictionary.version,
+                    "catalog_hash": dictionary.hash,
+                    "catalog_hash_algo": dictionary.hash_algo,
+                    "catalog_url": dictionary.url,
+                })
+                self._save_metadata()
+            return filename
+        finally:
+            temp_path.unlink(missing_ok=True)
+
+    def _import_catalog_slob(self, source_path: Path, output_name: str) -> str:
+        """Copy a catalog SLOB directly, without invoking PyGlossary."""
+        filename = f"{output_name}.slob"
+        destination = self.dicts_dir / filename
+        if not destination.exists():
+            self._copy_slob_file(source_path, destination)
+        metadata = self._extract_metadata(str(destination), output_name)
+        metadata['enabled'] = True
+        self.metadata[filename] = metadata
+        self._save_metadata()
+        return filename
 
     def _extract_metadata(self, dict_path: str, stem: str) -> Dict[str, Any]:
         """
