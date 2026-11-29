@@ -425,6 +425,8 @@ class DictionaryManager:
                     "catalog_source": catalog_source,
                     "catalog_dictionary_id": dictionary.id,
                     "catalog_lang": dictionary.lang,
+                    "catalog_category": dictionary.category,
+                    "catalog_size": dictionary.size,
                     "catalog_version": dictionary.version,
                     "catalog_hash": dictionary.hash,
                     "catalog_hash_algo": dictionary.hash_algo,

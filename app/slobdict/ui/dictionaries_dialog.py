@@ -144,116 +144,87 @@ class DictionariesDialog(Adw.Window):
                 row = self._create_dict_row(payload) if downloaded else self._create_catalog_row(*payload)
                 self.list_box.append(row)
 
-    def _create_catalog_row(self, source: str, dictionary) -> Gtk.Box:
-        """Create an install-on-enable row for an available catalog entry."""
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        row.set_margin_top(12)
-        row.set_margin_bottom(12)
-        row.set_margin_start(12)
-        row.set_margin_end(12)
-        details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        details.set_hexpand(True)
-        name = Gtk.Label(label=dictionary.name)
-        name.set_css_classes(["heading"])
-        name.set_halign(Gtk.Align.START)
-        name.set_ellipsize(Pango.EllipsizeMode.END)
-        details.append(name)
+    def _create_catalog_row(self, source: str, dictionary) -> Adw.ActionRow:
+        """Create a clickable row for an available catalog entry."""
         subtitle_text = " · ".join(
             value for value in (
-                _language_display_name(dictionary.lang), dictionary.category, source
+                _language_display_name(dictionary.lang),
+                dictionary.category,
+                GLib.format_size(dictionary.size) if dictionary.size is not None else "",
+                self._catalog_source_display(source),
             ) if value
         )
-        subtitle = Gtk.Label(label=subtitle_text)
-        subtitle.set_css_classes(["dim-label", "caption"])
-        subtitle.set_halign(Gtk.Align.START)
-        subtitle.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
-        details.append(subtitle)
-        row.append(details)
+        row = Adw.ActionRow(title=dictionary.name, subtitle=subtitle_text)
+        row.set_activatable(True)
+        row.connect("activated", self._on_catalog_row_activated, source, dictionary)
         switch = Gtk.Switch()
         switch.set_valign(Gtk.Align.CENTER)
         switch.set_tooltip_text(_("Download and enable this dictionary"))
         switch.connect("notify::active", self._on_catalog_switch_toggled, source, dictionary.id)
-        row.append(switch)
+        row.add_suffix(switch)
         return row
 
-    def _create_dict_row(self, dict_info: Dict[str, Any]) -> Gtk.Box:
-        """Create a row for a dictionary."""
-        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        row.set_margin_top(12)
-        row.set_margin_bottom(12)
-        row.set_margin_start(12)
-        row.set_margin_end(12)
-        
-        # Left side: name and info
-        left_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        left_box.set_hexpand(True)
-        
-        # Name
-        name_label = Gtk.Label(label=dict_info['label'])
-        name_label.set_css_classes(["heading"])
-        name_label.set_halign(Gtk.Align.START)
-        name_label.set_hexpand(True)
-        name_label.set_ellipsize(Pango.EllipsizeMode.END)
-        left_box.append(name_label)
-        
-        # Item count
+    def _create_dict_row(self, dict_info: Dict[str, Any]) -> Adw.ActionRow:
+        """Create a clickable row for an installed dictionary."""
         item_count = dict_info.get('blob_count', -1)
         count_text = ngettext("%d item", "%d items", item_count) % item_count if item_count >= 0 else _("Items unknown")
-        count_label = Gtk.Label(label=count_text)
-        count_label.set_css_classes(["dim-label", "caption"])
-        count_label.set_halign(Gtk.Align.START)
-        left_box.append(count_label)
-        
-        row.append(left_box)
-        row.set_hexpand(True)
-
-        # Spacer to push controls to the end
-        spacer = Gtk.Box()
-        spacer.set_hexpand(True)
-        row.append(spacer)
-        
-        # Right side: controls
-        controls_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        language = _language_display_name(
+            dict_info.get("catalog_lang") or dict_info.get("lang") or ""
+        )
+        size = dict_info.get("catalog_size")
+        subtitle = " · ".join(value for value in (
+            count_text,
+            language,
+            dict_info.get("catalog_category", ""),
+            GLib.format_size(size) if size is not None else "",
+            self._catalog_source_display(dict_info.get("catalog_source", "")),
+        ) if value)
+        row = Adw.ActionRow(title=dict_info.get('label', ''), subtitle=subtitle)
+        row.set_activatable(True)
+        row.connect("activated", self._on_installed_row_activated, dict_info)
 
         update_entry = self._catalog_update_for(dict_info)
         if update_entry:
             update_button = Gtk.Button()
             update_button.set_icon_name("software-update-available-symbolic")
             update_button.set_tooltip_text(_("Install the latest catalog version"))
+            update_button.set_valign(Gtk.Align.CENTER)
+            update_button.set_has_frame(False)
             update_button.connect(
                 "clicked", self._on_update_catalog_dictionary_clicked,
                 update_entry[0], update_entry[1].id,
             )
-            controls_box.append(update_button)
-        
-        # Info button
-        info_button = Gtk.Button()
-        info_button.set_icon_name("dialog-information-symbolic")
-        info_button.set_has_frame(False)
-        info_button.add_css_class("lightbulb-button")
-        info_button.connect("clicked", self._on_info_clicked, dict_info)
-        controls_box.append(info_button)
-
-        # Delete button
-        delete_button = Gtk.Button()
-        delete_button.set_icon_name("edit-delete-symbolic")
-        delete_button.set_has_frame(False)
-        delete_button.add_css_class("delete-button")
-        delete_button.connect("clicked", self._on_delete_clicked, dict_info['filename'])
-        controls_box.append(delete_button)
+            row.add_suffix(update_button)
         
         # Enable/disable switch
         enabled = dict_info.get('enabled', True)
         switch = Gtk.Switch()
         switch.set_active(enabled)
-        switch.set_halign(Gtk.Align.CENTER)
         switch.set_valign(Gtk.Align.CENTER)
+        switch.set_tooltip_text(_("Enable or disable this dictionary"))
         switch.connect("notify::active", self._on_switch_toggled, dict_info['filename'])
-        controls_box.append(switch)        
-        
-        row.append(controls_box)
+        row.add_suffix(switch)
         
         return row
+
+    def _catalog_source_display(self, source: str) -> str:
+        """Show a short catalog URL, expanding its tail when names collide."""
+        if not source:
+            return ""
+        path_parts = [part for part in urlparse(source).path.split("/") if part]
+        if not path_parts:
+            return source
+        basename = path_parts[-1]
+        same_name = 0
+        for configured_source in self.catalog_manager.catalog_sources:
+            configured_parts = [
+                part for part in urlparse(configured_source).path.split("/") if part
+            ]
+            if configured_parts and configured_parts[-1] == basename:
+                same_name += 1
+        if same_name <= 1:
+            return basename
+        return "…/" + "/".join(path_parts[-2:])
 
     def _catalog_update_for(self, dict_info):
         source = dict_info.get("catalog_source")
@@ -715,11 +686,29 @@ class DictionariesDialog(Adw.Window):
         enabled = switch.get_active()
         self.slob_client.set_dictionary_enabled(filename, enabled)
 
-    def _on_info_clicked(self, button: Gtk.Button, dict_info) -> None:
-        """Handle info button click."""
+    def _on_catalog_row_activated(self, row, source: str, dictionary) -> None:
+        """Show details for a dictionary available from a catalog."""
+        dialog = Adw.MessageDialog(transient_for=self.get_root())
+        dialog.set_heading(dictionary.name)
+        details = [
+            _("Language: %s") % _language_display_name(dictionary.lang)
+            if dictionary.lang else None,
+            _("Category: %s") % dictionary.category if dictionary.category else None,
+            _("Version: %s") % dictionary.version if dictionary.version else None,
+            _("Size: %s") % GLib.format_size(dictionary.size) if dictionary.size else None,
+            _("Copyright: %s") % dictionary.copyright if dictionary.copyright else None,
+            _("Catalog: %s") % source,
+        ]
+        dialog.set_body("\n".join(item for item in details if item))
+        dialog.add_response("ok", _("OK"))
+        dialog.set_default_response("ok")
+        dialog.present()
+
+    def _on_installed_row_activated(self, row, dict_info) -> None:
+        """Show installed dictionary details and its secondary actions."""
         from ..utils import slob_tags
         dialog = Adw.MessageDialog(transient_for=self.get_root())
-        dialog.set_heading(dict_info[slob_tags.TAG_LABEL])
+        dialog.set_heading(dict_info.get('label') or dict_info.get(slob_tags.TAG_LABEL, ''))
         
         # Build info text
         info_parts = []
@@ -735,6 +724,19 @@ class DictionariesDialog(Adw.Window):
         
         if slob_tags.TAG_SOURCE in dict_info:
             info_parts.append(_("Source: %s") % dict_info[slob_tags.TAG_SOURCE])
+
+        if dict_info.get('catalog_version'):
+            info_parts.append(_("Catalog version: %s") % dict_info['catalog_version'])
+        if dict_info.get('catalog_lang'):
+            info_parts.append(
+                _("Language: %s") % _language_display_name(dict_info['catalog_lang'])
+            )
+        if dict_info.get('catalog_category'):
+            info_parts.append(_("Category: %s") % dict_info['catalog_category'])
+        if dict_info.get('catalog_size') is not None:
+            info_parts.append(_("Catalog size: %s") % GLib.format_size(dict_info['catalog_size']))
+        if dict_info.get('catalog_url'):
+            info_parts.append(_("Catalog URL: %s") % dict_info['catalog_url'])
         
         if not info_parts:
             info_text = _("No metadata available")
@@ -742,28 +744,38 @@ class DictionariesDialog(Adw.Window):
             info_text = "\n".join(info_parts)
         
         dialog.set_body(info_text)
-        dialog.add_response("ok", _("OK"))
-        dialog.set_default_response("ok")
+        dialog.add_response("close", _("Close"))
+        dialog.add_response("delete", _("Remove Dictionary"))
+        dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("close")
+
+        def on_response(_dialog, response):
+            if response == "delete":
+                self._confirm_delete_dictionary(dict_info.get('filename'))
+
+        dialog.connect("response", on_response)
         dialog.present()
 
-    def _on_delete_clicked(self, button: Gtk.Button, filename: str) -> None:
-        """Handle delete button click."""
+    def _confirm_delete_dictionary(self, filename: Optional[str]) -> None:
+        if not filename:
+            self._show_error(_("Failed to delete dictionary"))
+            return
         dialog = Adw.MessageDialog(transient_for=self.get_root())
-        dialog.set_heading(_("Delete Dictionary?"))
-        dialog.set_body(_("Are you sure you want to delete '%s'?") % filename)
+        dialog.set_heading(_("Remove Dictionary?"))
+        dialog.set_body(_("Are you sure you want to remove '%s'?") % filename)
         dialog.add_response("cancel", _("Cancel"))
-        dialog.add_response("delete", _("Delete"))
+        dialog.add_response("delete", _("Remove"))
         dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_default_response("cancel")
-        
-        def on_response(dialog, response):
+
+        def on_response(_dialog, response):
             if response == "delete":
                 if self.slob_client.delete_dictionary(filename):
                     self._refresh_list()
                     self._show_notification(_("Dictionary deleted"))
                 else:
                     self._show_error(_("Failed to delete dictionary"))
-        
+
         dialog.connect("response", on_response)
         dialog.present()
 
