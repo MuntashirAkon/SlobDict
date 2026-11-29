@@ -13,6 +13,7 @@ Slob Dictionary is an application with a polished GTK 4 interface for exploring 
 - Lookup from CLI (see below)
 - Lookup selected text using a four-finger touchpad gesture or a configured keyboard shortcut through the GNOME extension
 - Bookmarks for saving favorite definitions and terms
+- Install dictionaries from catalogs using the [SlobDict catalog format](docs/catalog-format.md)
 - Zoom in/out/reset, find in page, print features
 - Native light/dark mode following your GNOME desktop theme
 

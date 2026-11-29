@@ -530,7 +530,9 @@ class DictionaryCatalogManager:
         raw_dictionaries = data.get('dictionaries')
         if not isinstance(raw_dictionaries, list):
             raise ValueError("Catalog must contain a dictionaries list")
-        catalog_version = data.get('version', 1)
+        if 'version' not in data:
+            raise ValueError("Catalog version is required")
+        catalog_version = data['version']
         if isinstance(catalog_version, bool) or not isinstance(catalog_version, int) or catalog_version < 0:
             raise ValueError("Catalog version must be a non-negative integer")
         dictionaries_by_id: Dict[str, Dictionary] = {}
