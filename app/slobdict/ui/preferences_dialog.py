@@ -104,33 +104,17 @@ class PreferencesDialog(Adw.PreferencesWindow):
         history_row.connect("notify::active", self._on_history_enabled_changed)
         history_group.add(history_row)
         
-        # Clear history button
-        clear_history_button = Gtk.Button(label=_("Clear History"))
-        clear_history_button.set_css_classes(["destructive-action"])
-        clear_history_button.connect("clicked", self._on_clear_history_clicked)
-        history_group.add(clear_history_button)
-        
-        # Bookmarks section
-        bookmarks_group = Adw.PreferencesGroup()
-        bookmarks_group.set_title(_("Bookmarks"))
-        page.add(bookmarks_group)
-        
-        # Clear bookmarks button
-        clear_bookmarks_button = Gtk.Button(label=_("Clear Bookmarks"))
-        clear_bookmarks_button.set_css_classes(["destructive-action"])
-        clear_bookmarks_button.connect("clicked", self._on_clear_bookmarks_clicked)
-        bookmarks_group.add(clear_bookmarks_button)
-        
         # Data section
         data_group = Adw.PreferencesGroup()
         data_group.set_title(_("Data"))
         page.add(data_group)
-        
-        # Clear cache button
-        clear_cache_button = Gtk.Button(label=_("Clear Web Cache"))
-        clear_cache_button.set_css_classes(["destructive-action"])
-        clear_cache_button.connect("clicked", self._on_clear_cache_clicked)
-        data_group.add(clear_cache_button)
+
+        clear_data_row = Adw.ActionRow()
+        clear_data_row.set_title(_("Clear Data"))
+        clear_data_row.set_subtitle(_("Remove search history, bookmarks, or cached web content"))
+        clear_data_row.set_activatable(True)
+        clear_data_row.connect("activated", self._on_choose_clear_data_clicked)
+        data_group.add(clear_data_row)
         
         # Store references to update switches if needed
         self.force_dark_row = force_dark_row
@@ -164,6 +148,73 @@ class PreferencesDialog(Adw.PreferencesWindow):
         """Handle history enabled toggle."""
         enabled = switch_row.get_active()
         self.settings_manager.enable_history = enabled
+
+    def _on_choose_clear_data_clicked(self, row: Adw.ActionRow) -> None:
+        """Choose one or more data types to clear."""
+        dialog = Adw.MessageDialog(transient_for=self)
+        dialog.set_heading(_("Clear Data"))
+        dialog.set_body(_("Choose what you want to remove:"))
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("continue", _("Continue"))
+        dialog.set_response_enabled("continue", False)
+        options, choices = self._create_clear_data_options()
+        for choice in choices:
+            choice.connect("toggled", lambda *_: dialog.set_response_enabled(
+                "continue", any(item.get_active() for item in choices)))
+        dialog.set_extra_child(options)
+
+        def on_response(dialog, response) -> None:
+            if response == "continue":
+                selected = [i for i, choice in enumerate(choices) if choice.get_active()]
+                self._confirm_clear_data(selected)
+
+        dialog.connect("response", on_response)
+        dialog.present()
+
+    @staticmethod
+    def _create_clear_data_options() -> tuple[Gtk.Box, tuple[Gtk.CheckButton, ...]]:
+        options = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        options.set_margin_top(6)
+        options.set_margin_bottom(6)
+        options.set_margin_start(6)
+        options.set_margin_end(6)
+        history = Gtk.CheckButton(label=_("Search History"))
+        bookmarks = Gtk.CheckButton(label=_("Bookmarks"))
+        cache = Gtk.CheckButton(label=_("Web Cache"))
+        for option in (history, bookmarks, cache):
+            options.append(option)
+        return options, (history, bookmarks, cache)
+
+    def _confirm_clear_data(self, selected: list[int]) -> None:
+        labels = [_("Search History"), _("Bookmarks"), _("Web Cache")]
+        names = ", ".join(labels[i] for i in selected)
+        dialog = Adw.MessageDialog(transient_for=self)
+        dialog.set_heading(_("Clear Selected Data?"))
+        dialog.set_body(_("The following data will be removed: %(items)s. This action cannot be undone.") % {"items": names})
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("clear", _("Clear"))
+        dialog.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.connect("response", lambda _dialog, response: self._clear_selected_data(selected)
+                       if response == "clear" else None)
+        dialog.present()
+
+    def _clear_selected_data(self, selected: list[int]) -> None:
+        operations = (
+            (self.history_db.clear_history, _("History cleared")),
+            (self.bookmarks_db.clear_bookmarks, _("Bookmarks cleared")),
+            (self._clear_webview_cache, _("Cache cleared")),
+        )
+        for index in selected:
+            operation, success_message = operations[index]
+            try:
+                result = operation()
+                if result is False:
+                    raise RuntimeError(success_message)
+                self._show_notification(success_message)
+            except Exception:
+                logger.exception("Error clearing selected data")
+                self._show_error(_("Failed to clear selected data"))
 
     def _on_clear_history_clicked(self, button: Gtk.Button) -> None:
         """Handle clear history button click."""
