@@ -346,15 +346,31 @@ class DictionaryManager:
             size = 0
             request = urllib.request.Request(dictionary.url)
             with urllib.request.urlopen(request, timeout=60) as response, temp_path.open('wb') as output:
+                content_length = response.headers.get('Content-Length')
+                if content_length is not None:
+                    try:
+                        reported_size = int(content_length)
+                    except ValueError:
+                        # Ignore malformed Content-Length; enforce the limit while streaming.
+                        reported_size = None
+                    if reported_size is not None and reported_size > dictionary.size:
+                        raise ValueError(
+                            f"Downloaded size exceeds catalog size: "
+                            f"expected {dictionary.size}, server reports {reported_size}"
+                        )
                 while True:
                     chunk = response.read(1024 * 1024)
                     if not chunk:
                         break
+                    if size + len(chunk) > dictionary.size:
+                        raise ValueError(
+                            f"Downloaded size exceeds catalog size: expected {dictionary.size}"
+                        )
                     size += len(chunk)
                     digest.update(chunk)
                     output.write(chunk)
 
-            if dictionary.size and size != dictionary.size:
+            if size != dictionary.size:
                 raise ValueError(f"Downloaded size mismatch: expected {dictionary.size}, got {size}")
             expected_hash = dictionary.hash
             if re.fullmatch(r"[A-Fa-f0-9]+", expected_hash) and len(expected_hash) == digest.digest_size * 2:

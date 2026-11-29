@@ -591,8 +591,8 @@ class DictionaryCatalogManager:
             raise invalid("copyright", "must be a string when provided")
         if dictionary.copyright is not None:
             dictionary.copyright = dictionary.copyright.strip() or None
-        if isinstance(dictionary.size, bool) or not isinstance(dictionary.size, int) or dictionary.size < 0:
-            raise invalid("size", "must be a non-negative integer")
+        if isinstance(dictionary.size, bool) or not isinstance(dictionary.size, int) or dictionary.size <= 0:
+            raise invalid("size", "must be a positive integer")
         if isinstance(dictionary.version, bool) or not isinstance(dictionary.version, int) or dictionary.version < 0:
             raise invalid("version", "must be a non-negative integer")
 
