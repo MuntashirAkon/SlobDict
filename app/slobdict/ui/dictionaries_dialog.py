@@ -42,6 +42,7 @@ class DictionariesDialog(Adw.Window):
         self.slob_client = slob_client
         self.dict_manager = slob_client.dict_manager
         self.catalog_manager = slob_client.catalog_manager
+        self.search_query = ""
         
         # Main box
         main_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -69,6 +70,15 @@ class DictionariesDialog(Adw.Window):
         catalogs_button.set_tooltip_text(_("Manage catalogs"))
         catalogs_button.connect("clicked", self._on_catalogs_clicked)
         header_bar.pack_end(catalogs_button)
+
+        self.search_entry = Gtk.SearchEntry()
+        self.search_entry.set_placeholder_text(_("Search dictionaries"))
+        self.search_entry.set_margin_top(8)
+        self.search_entry.set_margin_bottom(8)
+        self.search_entry.set_margin_start(12)
+        self.search_entry.set_margin_end(12)
+        self.search_entry.connect("search-changed", self._on_dictionary_search_changed)
+        main_box.append(self.search_entry)
         
         # Scrollable list
         scrolled = Gtk.ScrolledWindow()
@@ -118,7 +128,7 @@ class DictionariesDialog(Adw.Window):
             for catalog in self.catalog_manager.get_all_catalogs()
             for item in catalog.dictionaries
         )
-        if not dictionaries and not has_catalog_entries:
+        if not dictionaries and not has_catalog_entries and not self.search_query:
             empty_row = Gtk.ListBoxRow()
             empty_row.set_selectable(False)
             empty_row.set_activatable(False)
@@ -128,10 +138,30 @@ class DictionariesDialog(Adw.Window):
             rows = []
             for dict_info in dictionaries:
                 language = dict_info.get("catalog_lang") or dict_info.get("lang") or ""
+                if not self._matches_dictionary_search(
+                    self.search_query,
+                    dict_info.get("label", ""),
+                    language,
+                    _language_display_name(language),
+                    dict_info.get("catalog_category", ""),
+                    dict_info.get("catalog_source", ""),
+                    dict_info.get("catalog_url", ""),
+                ):
+                    continue
                 rows.append((True, language, dict_info.get("label", ""), dict_info))
             for catalog in self.catalog_manager.get_all_catalogs():
                 for item in catalog.dictionaries:
                     if (catalog.source, item.id) not in installed_keys:
+                        if not self._matches_dictionary_search(
+                            self.search_query,
+                            item.name,
+                            item.lang,
+                            _language_display_name(item.lang),
+                            item.category or "",
+                            catalog.source,
+                            item.id,
+                        ):
+                            continue
                         rows.append((False, item.lang, item.name, (catalog.source, item)))
 
             rows.sort(key=lambda item: (
@@ -143,6 +173,29 @@ class DictionariesDialog(Adw.Window):
             for downloaded, _language, _name, payload in rows:
                 row = self._create_dict_row(payload) if downloaded else self._create_catalog_row(*payload)
                 self.list_box.append(row)
+            if not rows:
+                empty_label = Gtk.Label(label=_("No dictionaries found"))
+                empty_label.set_halign(Gtk.Align.CENTER)
+                empty_label.set_valign(Gtk.Align.CENTER)
+                empty_label.set_margin_top(24)
+                empty_label.set_margin_bottom(24)
+                empty_label.set_selectable(False)
+                empty_row = Gtk.ListBoxRow()
+                empty_row.set_selectable(False)
+                empty_row.set_activatable(False)
+                empty_row.set_child(empty_label)
+                self.list_box.append(empty_row)
+
+    def _on_dictionary_search_changed(self, search_entry: Gtk.SearchEntry) -> None:
+        self.search_query = search_entry.get_text().strip().casefold()
+        self._refresh_list()
+
+    @staticmethod
+    def _matches_dictionary_search(query: str, *values: str) -> bool:
+        if not query:
+            return True
+        searchable_text = " ".join(str(value) for value in values if value).casefold()
+        return query in searchable_text
 
     def _create_catalog_row(self, source: str, dictionary) -> Adw.ActionRow:
         """Create a clickable row for an available catalog entry."""
