@@ -792,9 +792,10 @@ class DictionariesDialog(Adw.Window):
         if dict_info.get('blob_count'):
             info_parts.append(self._markup_detail(_("Items:"), dict_info['blob_count']))
         
-        if slob_tags.TAG_COPYRIGHT in dict_info:
+        copyright_info = dict_info.get('catalog_copyright') or dict_info.get(slob_tags.TAG_COPYRIGHT)
+        if copyright_info:
             info_parts.append(self._markup_detail(
-                _("Copyright:"), dict_info[slob_tags.TAG_COPYRIGHT], value_is_markup=True
+                _("Copyright:"), copyright_info, value_is_markup=True
             ))
         
         if slob_tags.TAG_LICENSE_NAME in dict_info:

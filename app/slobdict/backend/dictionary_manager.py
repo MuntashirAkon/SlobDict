@@ -483,6 +483,7 @@ class DictionaryManager:
                     "catalog_dictionary_id": dictionary.id,
                     "catalog_lang": dictionary.lang,
                     "catalog_category": dictionary.category,
+                    "catalog_copyright": dictionary.copyright,
                     "catalog_size": dictionary.size,
                     "catalog_version": dictionary.version,
                     "catalog_hash": dictionary.hash,
