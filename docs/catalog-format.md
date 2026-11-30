@@ -28,7 +28,7 @@ of that dictionary and unique across catalogs.
 | `hash`        | Yes      | SHA-1, SHA-256, or SHA-512 digest of the downloaded file, written as hexadecimal or standard Base64.                           |
 | `hash_algo`   | Yes      | Digest algorithm: `SHA-1`, `SHA-256`, or `SHA-512`.                                                                            |
 | `url`         | Yes      | HTTP or HTTPS URL of the file to download.                                                                                     |
-| `copyright`   | No       | Copyright information shown to the user.                                                                                       |
+| `copyright`   | No       | Copyright and attribution information shown to the user. May contain Pango markup, such as links.                               |
 | `category`    | No       | User-facing category: `Monolingual`, `Bilingual`, or `Thesaurus`.                                                              |
 | `compression` | No       | Set to `zip` when the downloaded file is a ZIP archive. Omit for an uncompressed file.                                         |
 | `path`        | No       | Relative path to the dictionary file inside a ZIP archive. Required when the archive contains more than one non-metadata file. |

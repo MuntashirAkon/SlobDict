@@ -8,6 +8,7 @@ gi.require_version("Pango", "1.0")
 from gi.repository import Gtk, Adw, GLib, Pango
 from typing import Dict, Any, Optional
 import threading
+import re
 from functools import lru_cache
 from urllib.parse import urlparse
 from gettext import ngettext
@@ -284,6 +285,16 @@ class DictionariesDialog(Adw.Window):
         if same_name <= 1:
             return basename
         return "…/" + "/".join(path_parts[-2:])
+
+    @staticmethod
+    def _markup_detail(label: str, value: Any, value_is_markup: bool = False) -> str:
+        """Format a detail line, allowing markup only in explicitly marked values."""
+        label_markup = GLib.markup_escape_text(label)
+        value_text = str(value)
+        if value_is_markup:
+            value_text = re.sub(r"<br\s*/?>", "\n", value_text, flags=re.IGNORECASE)
+        value_markup = value_text if value_is_markup else GLib.markup_escape_text(value_text)
+        return f"<b>{label_markup}</b> {value_markup}"
 
     def _catalog_update_for(self, dict_info):
         source = dict_info.get("catalog_source")
@@ -750,14 +761,20 @@ class DictionariesDialog(Adw.Window):
         dialog = Adw.MessageDialog(transient_for=self.get_root())
         dialog.set_heading(dictionary.name)
         details = [
-            _("Language: %s") % _language_display_name(dictionary.lang)
-            if dictionary.lang else None,
-            _("Category: %s") % dictionary.category if dictionary.category else None,
-            _("Version: %s") % dictionary.version if dictionary.version else None,
-            _("Size: %s") % GLib.format_size(dictionary.size) if dictionary.size else None,
-            _("Copyright: %s") % dictionary.copyright if dictionary.copyright else None,
-            _("Catalog: %s") % source,
+            self._markup_detail(
+                _("Language:"), _language_display_name(dictionary.lang)
+            ) if dictionary.lang else None,
+            self._markup_detail(_("Category:"), dictionary.category)
+            if dictionary.category else None,
+            self._markup_detail(_("Version:"), dictionary.version)
+            if dictionary.version is not None else None,
+            self._markup_detail(_("Size:"), GLib.format_size(dictionary.size))
+            if dictionary.size is not None else None,
+            self._markup_detail(_("Copyright:"), dictionary.copyright, value_is_markup=True)
+            if dictionary.copyright else None,
+            self._markup_detail(_("Catalog:"), source),
         ]
+        dialog.set_body_use_markup(True)
         dialog.set_body("\n".join(item for item in details if item))
         dialog.add_response("ok", _("OK"))
         dialog.set_default_response("ok")
@@ -773,35 +790,50 @@ class DictionariesDialog(Adw.Window):
         info_parts = []
         
         if dict_info.get('blob_count'):
-            info_parts.append(_("Items: %s") % dict_info['blob_count'])
+            info_parts.append(self._markup_detail(_("Items:"), dict_info['blob_count']))
         
         if slob_tags.TAG_COPYRIGHT in dict_info:
-            info_parts.append(_("Copyright: %s") % dict_info[slob_tags.TAG_COPYRIGHT])
+            info_parts.append(self._markup_detail(
+                _("Copyright:"), dict_info[slob_tags.TAG_COPYRIGHT], value_is_markup=True
+            ))
         
         if slob_tags.TAG_LICENSE_NAME in dict_info:
-            info_parts.append(_("License: %s") % dict_info[slob_tags.TAG_LICENSE_NAME])
+            info_parts.append(self._markup_detail(
+                _("License:"), dict_info[slob_tags.TAG_LICENSE_NAME]
+            ))
         
         if slob_tags.TAG_SOURCE in dict_info:
-            info_parts.append(_("Source: %s") % dict_info[slob_tags.TAG_SOURCE])
+            info_parts.append(self._markup_detail(
+                _("Source:"), dict_info[slob_tags.TAG_SOURCE]
+            ))
 
         if dict_info.get('catalog_version'):
-            info_parts.append(_("Catalog version: %s") % dict_info['catalog_version'])
+            info_parts.append(self._markup_detail(
+                _("Catalog version:"), dict_info['catalog_version']
+            ))
         if dict_info.get('catalog_lang'):
-            info_parts.append(
-                _("Language: %s") % _language_display_name(dict_info['catalog_lang'])
-            )
+            info_parts.append(self._markup_detail(
+                _("Language:"), _language_display_name(dict_info['catalog_lang'])
+            ))
         if dict_info.get('catalog_category'):
-            info_parts.append(_("Category: %s") % dict_info['catalog_category'])
+            info_parts.append(self._markup_detail(
+                _("Category:"), dict_info['catalog_category']
+            ))
         if dict_info.get('catalog_size') is not None:
-            info_parts.append(_("Catalog size: %s") % GLib.format_size(dict_info['catalog_size']))
+            info_parts.append(self._markup_detail(
+                _("Catalog size:"), GLib.format_size(dict_info['catalog_size'])
+            ))
         if dict_info.get('catalog_url'):
-            info_parts.append(_("Catalog URL: %s") % dict_info['catalog_url'])
+            info_parts.append(self._markup_detail(
+                _("Catalog URL:"), dict_info['catalog_url']
+            ))
         
         if not info_parts:
             info_text = _("No metadata available")
         else:
             info_text = "\n".join(info_parts)
         
+        dialog.set_body_use_markup(True)
         dialog.set_body(info_text)
         dialog.add_response("close", _("Close"))
         dialog.add_response("delete", _("Remove Dictionary"))
