@@ -39,6 +39,45 @@ def _is_archive_metadata(path: Path) -> bool:
     return False
 
 
+def _extract_deb_data_archive(deb_path: Path, output_dir: Path) -> Path:
+    """Copy the data.tar member from a Debian package without running scripts."""
+    output_path = output_dir / "debian-data.tar"
+    with deb_path.open("rb") as package:
+        if package.read(8) != b"!<arch>\n":
+            raise ValueError("Catalog file is not a Debian package")
+
+        while True:
+            header = package.read(60)
+            if not header:
+                break
+            if len(header) != 60 or header[58:60] != b"`\n":
+                raise ValueError("Debian package contains an invalid archive header")
+            try:
+                member_size = int(header[48:58].decode("ascii").strip())
+            except ValueError as e:
+                raise ValueError("Debian package contains an invalid member size") from e
+            if member_size < 0:
+                raise ValueError("Debian package contains an invalid member size")
+
+            member_name = header[:16].decode("ascii", "replace").strip().rstrip("/")
+            if member_name.startswith("data.tar"):
+                remaining = member_size
+                with output_path.open("wb") as output:
+                    while remaining:
+                        chunk = package.read(min(1024 * 1024, remaining))
+                        if not chunk:
+                            raise ValueError("Debian package has a truncated data archive")
+                        output.write(chunk)
+                        remaining -= len(chunk)
+                return output_path
+
+            package.seek(member_size, os.SEEK_CUR)
+            if member_size % 2:
+                package.seek(1, os.SEEK_CUR)
+
+    raise ValueError("Debian package does not contain a data archive")
+
+
 class DictionaryManager:
     """Manages dictionary files and metadata with automatic format conversion."""
 
@@ -382,7 +421,7 @@ class DictionaryManager:
             if digest.digest() != expected_bytes:
                 raise ValueError("Downloaded dictionary hash does not match catalog")
 
-            if compression in ("zip", "tar.gz"):
+            if compression in ("zip", "tar.gz", "deb"):
                 with tempfile.TemporaryDirectory(prefix="slobdict-dict-") as extraction_dir:
                     extraction_root = Path(extraction_dir).resolve()
                     if compression == "zip":
@@ -410,7 +449,12 @@ class DictionaryManager:
                                     with archive.open(member) as source, destination.open("wb") as output:
                                         shutil.copyfileobj(source, output)
                     else:
-                        with tarfile.open(temp_path, mode="r:gz") as archive:
+                        tar_path = (
+                            _extract_deb_data_archive(temp_path, extraction_root)
+                            if compression == "deb" else temp_path
+                        )
+                        tar_mode = "r:*" if compression == "deb" else "r:gz"
+                        with tarfile.open(tar_path, mode=tar_mode) as archive:
                             for member in archive:
                                 destination = (extraction_root / member.name).resolve()
                                 try:

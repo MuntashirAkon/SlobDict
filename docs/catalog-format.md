@@ -30,11 +30,14 @@ of that dictionary and unique across catalogs.
 | `url`         | Yes      | HTTP or HTTPS URL of the file to download.                                                                                           |
 | `copyright`   | No       | Copyright and attribution information shown to the user. May contain Pango markup, such as links.                                    |
 | `category`    | No       | User-facing category: `Monolingual`, `Bilingual`, or `Thesaurus`.                                                                    |
-| `compression` | No       | Set to `zip` for a ZIP archive or `tar.gz` for a gzip-compressed TAR archive. Omit for an uncompressed file.                         |
-| `path`        | No       | Relative path to the dictionary file or directory inside an archive. Required when the archive contains multiple non-metadata files. |
+| `compression` | No       | Set to `zip` for a ZIP archive, `tar.gz` for a gzip-compressed TAR archive, or `deb` for a Debian package. Omit for an uncompressed file. |
+| `path`        | No       | Relative path to the dictionary file or directory inside an archive. For a Debian package, this is relative to its extracted data archive. Required when the archive contains multiple non-metadata files. |
 
 The size and digest cover the downloaded file itself. They do not describe the
 extracted dictionary file or directory.
+
+For `deb`, SlobDict extracts only the package's `data.tar*` member and never
+runs package installation scripts.
 
 If `path` is omitted, the archive must contain exactly one non-metadata file.
 A supplied `path` is relative to the archive root and must not escape it. TAR
