@@ -108,6 +108,9 @@ class DictionaryManager:
         try:
             from pyglossary.glossary_v2 import Glossary
             Glossary.init()
+            from pyglossary.plugin_handler import PluginHandler
+            custom_plugins = Path(__file__).parent / "pyglossary_plugins"
+            PluginHandler.loadPlugins(str(custom_plugins))
             self._pyglossary_available = True
             return True
         except ImportError:
@@ -421,7 +424,7 @@ class DictionaryManager:
             if digest.digest() != expected_bytes:
                 raise ValueError("Downloaded dictionary hash does not match catalog")
 
-            if compression in ("zip", "tar.gz", "deb"):
+            if compression in ("zip", "tar.gz", "tar.bz2", "deb"):
                 with tempfile.TemporaryDirectory(prefix="slobdict-dict-") as extraction_dir:
                     extraction_root = Path(extraction_dir).resolve()
                     if compression == "zip":
@@ -453,7 +456,7 @@ class DictionaryManager:
                             _extract_deb_data_archive(temp_path, extraction_root)
                             if compression == "deb" else temp_path
                         )
-                        tar_mode = "r:*" if compression == "deb" else "r:gz"
+                        tar_mode = "r:*"
                         with tarfile.open(tar_path, mode=tar_mode) as archive:
                             for member in archive:
                                 destination = (extraction_root / member.name).resolve()
