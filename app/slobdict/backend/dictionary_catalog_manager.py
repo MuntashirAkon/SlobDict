@@ -630,10 +630,10 @@ class DictionaryCatalogManager:
 
         if dictionary.compression is not None:
             if not isinstance(dictionary.compression, str):
-                raise invalid("compression", "must be 'zip' when provided")
+                raise invalid("compression", "must be 'zip' or 'tar.gz' when provided")
             compression = dictionary.compression.strip().casefold()
-            if compression not in ("", "zip"):
-                raise invalid("compression", "supports only 'zip'")
+            if compression not in ("", "zip", "tar.gz"):
+                raise invalid("compression", "supports only 'zip' and 'tar.gz'")
             dictionary.compression = compression or None
 
         if dictionary.path is not None:

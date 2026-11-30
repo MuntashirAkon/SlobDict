@@ -12,6 +12,7 @@ import re
 import tempfile
 import urllib.request
 import zipfile
+import tarfile
 import stat
 from urllib.parse import urlparse
 
@@ -334,7 +335,7 @@ class DictionaryManager:
         dictionary_type = dictionary.type
         is_slob = isinstance(dictionary_type, str) and dictionary_type.casefold() == "slob"
         suffix = Path(parsed_url.path).suffix
-        if is_slob and compression != "zip":
+        if is_slob and not compression:
             suffix = ".slob"
         safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", dictionary.id).strip("._") or "dictionary"
         hash_suffix = hashlib.sha256(dictionary.hash.encode("utf-8")).hexdigest()[:16]
@@ -381,22 +382,59 @@ class DictionaryManager:
             if digest.digest() != expected_bytes:
                 raise ValueError("Downloaded dictionary hash does not match catalog")
 
-            if compression == "zip":
+            if compression in ("zip", "tar.gz"):
                 with tempfile.TemporaryDirectory(prefix="slobdict-dict-") as extraction_dir:
                     extraction_root = Path(extraction_dir).resolve()
-                    with zipfile.ZipFile(temp_path) as archive:
-                        for member in archive.infolist():
-                            destination = (extraction_root / member.filename).resolve()
-                            try:
-                                destination.relative_to(extraction_root)
-                            except ValueError as e:
-                                raise ValueError("Catalog archive contains an unsafe path") from e
-                            if stat.S_ISLNK(member.external_attr >> 16):
-                                raise ValueError("Catalog archive contains a symbolic link")
-                            relative_member_path = destination.relative_to(extraction_root)
-                            if _is_archive_metadata(relative_member_path):
-                                continue
-                            archive.extract(member, extraction_root)
+                    if compression == "zip":
+                        with zipfile.ZipFile(temp_path) as archive:
+                            members = (
+                                (member.filename, member, member.is_dir(),
+                                 stat.S_ISLNK(member.external_attr >> 16))
+                                for member in archive.infolist()
+                            )
+                            for member_name, member, is_directory, is_symlink in members:
+                                destination = (extraction_root / member_name).resolve()
+                                try:
+                                    destination.relative_to(extraction_root)
+                                except ValueError as e:
+                                    raise ValueError("Catalog archive contains an unsafe path") from e
+                                if is_symlink:
+                                    raise ValueError("Catalog archive contains a symbolic link")
+                                relative_member_path = destination.relative_to(extraction_root)
+                                if _is_archive_metadata(relative_member_path):
+                                    continue
+                                if is_directory:
+                                    destination.mkdir(parents=True, exist_ok=True)
+                                else:
+                                    destination.parent.mkdir(parents=True, exist_ok=True)
+                                    with archive.open(member) as source, destination.open("wb") as output:
+                                        shutil.copyfileobj(source, output)
+                    else:
+                        with tarfile.open(temp_path, mode="r:gz") as archive:
+                            for member in archive:
+                                destination = (extraction_root / member.name).resolve()
+                                try:
+                                    destination.relative_to(extraction_root)
+                                except ValueError as e:
+                                    raise ValueError("Catalog archive contains an unsafe path") from e
+                                relative_member_path = destination.relative_to(extraction_root)
+                                if _is_archive_metadata(relative_member_path):
+                                    continue
+                                if member.isdir():
+                                    destination.mkdir(parents=True, exist_ok=True)
+                                elif member.isfile():
+                                    destination.parent.mkdir(parents=True, exist_ok=True)
+                                    source = archive.extractfile(member)
+                                    if source is None:
+                                        raise ValueError(
+                                            f"Could not read catalog archive member: {member.name}"
+                                        )
+                                    with source, destination.open("wb") as output:
+                                        shutil.copyfileobj(source, output)
+                                else:
+                                    raise ValueError(
+                                        "Catalog archive contains an unsupported link or special file"
+                                    )
 
                     files = [
                         child for child in extraction_root.rglob("*")
@@ -416,7 +454,10 @@ class DictionaryManager:
                     elif len(files) == 1:
                         payload_path = files[0]
                     else:
-                        raise ValueError("ZIP contains multiple files; catalog entry must specify path")
+                        raise ValueError(
+                            f"{compression.upper()} contains multiple files; "
+                            "catalog entry must specify path"
+                        )
 
                     if is_slob:
                         filename = self._import_catalog_slob(payload_path, output_name)
