@@ -18,6 +18,9 @@ import logging
 
 logger = logging.getLogger(__name__)
 CATALOG_CACHE_SCHEMA_VERSION = 1
+DEFAULT_CATALOG_URL = (
+    "https://raw.githubusercontent.com/MuntashirAkon/SlobDict/main/catalogs/default.json"
+)
 
 
 class DictionaryCategory(Enum):
@@ -269,6 +272,9 @@ class DictionaryCatalogManager:
         self.catalogs: Dict[str, DictionaryCatalog] = {}
         self._sources_file = app_data_dir / "catalog_sources.json"
         self.catalog_sources = self._load_catalog_sources()
+        if not self._sources_file.exists():
+            self.catalog_sources = [DEFAULT_CATALOG_URL]
+            self._save_catalog_sources()
         
         logger.info(f"DictionaryCatalogManager initialized with cache dir: {self.cache_dir}")
 
@@ -630,10 +636,10 @@ class DictionaryCatalogManager:
 
         if dictionary.compression is not None:
             if not isinstance(dictionary.compression, str):
-                raise invalid("compression", "must be 'zip', 'tar.gz', or 'deb' when provided")
+                raise invalid("compression", "must be 'zip', 'tar.gz', 'tar.bz2', or 'deb' when provided")
             compression = dictionary.compression.strip().casefold()
-            if compression not in ("", "zip", "tar.gz", "deb"):
-                raise invalid("compression", "supports only 'zip', 'tar.gz', and 'deb'")
+            if compression not in ("", "zip", "tar.gz", "tar.bz2", "deb"):
+                raise invalid("compression", "supports only 'zip', 'tar.gz', 'tar.bz2', and 'deb'")
             dictionary.compression = compression or None
 
         if dictionary.path is not None:
