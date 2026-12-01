@@ -9,6 +9,7 @@ from gi.repository import Gtk, Adw
 from ..backend.settings_manager import SettingsManager
 from ..backend.history_db import HistoryDB
 from ..backend.bookmarks_db import BookmarksDB
+from ..backend.slob_client import SlobClient
 from ..utils.i18n import _
 
 
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 class PreferencesDialog(Adw.PreferencesWindow):
     """Preferences dialog for application settings."""
 
-    def __init__(self, parent, settings_manager: SettingsManager) -> None:
+    def __init__(self, parent, settings_manager: SettingsManager, slob_client: SlobClient) -> None:
         """Initialize preferences dialog."""
         super().__init__()
         self.set_transient_for(parent)
@@ -26,6 +27,7 @@ class PreferencesDialog(Adw.PreferencesWindow):
         self.set_title(_("Preferences"))
         
         self.settings_manager = settings_manager
+        self.slob_client = slob_client
         self.history_db = HistoryDB()
         self.bookmarks_db = BookmarksDB()
         
@@ -203,7 +205,7 @@ class PreferencesDialog(Adw.PreferencesWindow):
         operations = (
             (self.history_db.clear_history, _("History cleared")),
             (self.bookmarks_db.clear_bookmarks, _("Bookmarks cleared")),
-            (self._clear_webview_cache, _("Cache cleared")),
+            (self._clear_cached_data, _("Cache cleared")),
         )
         for index in selected:
             operation, success_message = operations[index]
@@ -264,7 +266,7 @@ class PreferencesDialog(Adw.PreferencesWindow):
         """Handle clear cache button click."""
         dialog = Adw.MessageDialog(transient_for=self)
         dialog.set_heading(_("Clear Web Cache?"))
-        dialog.set_body(_("Are you sure you want to clear the web cache? This will free up disk space."))
+        dialog.set_body(_("Are you sure you want to clear cached content downloaded from the web?"))
         dialog.add_response("cancel", _("Cancel"))
         dialog.add_response("clear", _("Clear"))
         dialog.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
@@ -272,7 +274,7 @@ class PreferencesDialog(Adw.PreferencesWindow):
         
         def on_response(dialog, response) -> None:
             if response == "clear":
-                if self._clear_webview_cache():
+                if self._clear_cached_data():
                     self._show_notification(_("Cache cleared"))
                 else:
                     self._show_error(_("Failed to clear cache"))
@@ -280,20 +282,34 @@ class PreferencesDialog(Adw.PreferencesWindow):
         dialog.connect("response", on_response)
         dialog.present()
 
-    def _clear_webview_cache(self) -> bool:
-        """Clear WebView cache."""
+    def _clear_cached_data(self) -> bool:
+        """Clear web, catalog, and dictionary conversion caches."""
+        succeeded = True
         try:
-            from gi.repository import WebKit
             gi.require_version("WebKit", "6.0")
+            from gi.repository import WebKit
 
             webview = WebKit.WebView()
             manager = webview.get_network_session().get_website_data_manager()
             data_types = WebKit.WebsiteDataTypes.DISK_CACHE | WebKit.WebsiteDataTypes.MEMORY_CACHE
             manager.clear(data_types, 0, None, None, None)
-            return True
-        except Exception as e:
-            logger.exception(f"Error clearing cache.")
-            return False
+        except Exception:
+            logger.exception("Error clearing WebKit cache")
+            succeeded = False
+
+        try:
+            self.slob_client.catalog_manager.clear_cache()
+        except Exception:
+            logger.exception("Error clearing catalog cache")
+            succeeded = False
+
+        try:
+            self.slob_client.dict_manager.clear_cache()
+        except Exception:
+            logger.exception("Error clearing dictionary cache")
+            succeeded = False
+
+        return succeeded
 
     def _show_notification(self, message: str) -> None:
         """Show a notification."""

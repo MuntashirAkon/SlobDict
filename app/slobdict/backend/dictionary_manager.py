@@ -86,11 +86,13 @@ class DictionaryManager:
         from ..utils.utils import get_config_dir
         self.config_dir = get_config_dir()
         self.dicts_dir = self.config_dir / "dictionaries"
+        self.cache_dir = self.config_dir / "cache" / "dictionaries"
         self.metadata_file = self.config_dir / "dictionaries.json"
         
         # Create directories if they don't exist
         self.config_dir.mkdir(parents=True, exist_ok=True)
         self.dicts_dir.mkdir(parents=True, exist_ok=True)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
         
         # Load metadata
         self.metadata = self._load_metadata()
@@ -106,11 +108,23 @@ class DictionaryManager:
             True if initialization successful, False otherwise
         """
         try:
+            import pyglossary.core as core
+            core.cacheDir = str(self.cache_dir)
+
             from pyglossary.glossary_v2 import Glossary
+            import pyglossary.glossary_v2 as glossary_v2
+            glossary_v2.cacheDir = str(self.cache_dir)
             Glossary.init()
             from pyglossary.plugin_handler import PluginHandler
+            import pyglossary.plugin_handler as plugin_handler
+            plugin_handler.cacheDir = str(self.cache_dir)
             custom_plugins = Path(__file__).parent / "pyglossary_plugins"
             PluginHandler.loadPlugins(str(custom_plugins))
+            try:
+                import pyglossary.plugins.aard2_slob.writer as slob_writer
+                slob_writer.cacheDir = str(self.cache_dir)
+            except ImportError:
+                pass
             self._pyglossary_available = True
             return True
         except ImportError:
@@ -118,6 +132,12 @@ class DictionaryManager:
             logger.warning("Dictionary conversion will not be available.")
             self._pyglossary_available = False
             return False
+
+    def clear_cache(self) -> None:
+        """Clear SlobDict's PyGlossary conversion cache."""
+        if self.cache_dir.exists():
+            shutil.rmtree(self.cache_dir)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
 
     def _load_metadata(self) -> Dict[str, Dict[str, Any]]:
         """Load dictionary metadata from file."""
@@ -310,20 +330,28 @@ class DictionaryManager:
             
             # Check if file already exists
             if slob_dest.exists():
-                logger.info(f"Dictionary already imported: {slob_filename}")
-                # Ensure metadata exists
-                if slob_filename not in self.metadata:
-                    try:
-                        metadata = self._extract_metadata(str(slob_dest), output_name or source.stem)
-                        if metadata:
-                            self.metadata[slob_filename] = metadata
-                            self.metadata[slob_filename]['enabled'] = True
-                            self._save_metadata()
-                    except Exception as e:
-                        logger.warning(f"Warning: Could not extract metadata: {e}")
-                        # Still return filename even if metadata extraction fails
-                
-                return slob_filename
+                try:
+                    metadata = self._extract_metadata(str(slob_dest), output_name or source.stem)
+                except Exception as error:
+                    if source == slob_dest.resolve():
+                        raise RuntimeError(
+                            f"Existing dictionary is not a valid SLOB file: {error or type(error).__name__}"
+                        ) from error
+                    logger.warning(
+                        "Removing invalid existing dictionary output %s: %s",
+                        slob_filename,
+                        error or type(error).__name__,
+                    )
+                    slob_dest.unlink(missing_ok=True)
+                    if self.metadata.pop(slob_filename, None) is not None:
+                        self._save_metadata()
+                else:
+                    if slob_filename not in self.metadata:
+                        metadata['enabled'] = True
+                        self.metadata[slob_filename] = metadata
+                        self._save_metadata()
+                    logger.info("Dictionary already imported: %s", slob_filename)
+                    return slob_filename
             
             # Detect if source is already SLOB
             is_slob_source = False
@@ -341,15 +369,20 @@ class DictionaryManager:
             # Extract metadata from the SLOB file
             try:
                 metadata = self._extract_metadata(str(slob_dest), output_name or source.stem)
-                self.metadata[slob_filename] = metadata
-                self.metadata[slob_filename]['enabled'] = True
-                self._save_metadata()
-                logger.debug(f"✓ Successfully imported: {slob_filename}")
             except Exception as e:
-                # If metadata extraction fails, still return the filename
-                # but log the error for the UI to handle
-                logger.warning(f"✗ Metadata extraction failed: {e}")
-                raise  # Re-raise so UI knows metadata couldn't be extracted
+                had_metadata = self.metadata.pop(slob_filename, None) is not None
+                slob_dest.unlink(missing_ok=True)
+                if had_metadata:
+                    self._save_metadata()
+                reason = str(e) or type(e).__name__
+                raise RuntimeError(
+                    f"Imported file is incomplete or invalid: {reason}"
+                ) from e
+
+            self.metadata[slob_filename] = metadata
+            self.metadata[slob_filename]['enabled'] = True
+            self._save_metadata()
+            logger.debug("✓ Successfully imported: %s", slob_filename)
             
             return slob_filename
             
@@ -548,7 +581,14 @@ class DictionaryManager:
         destination = self.dicts_dir / filename
         if not destination.exists():
             self._copy_slob_file(source_path, destination)
-        metadata = self._extract_metadata(str(destination), output_name)
+        try:
+            metadata = self._extract_metadata(str(destination), output_name)
+        except Exception:
+            destination.unlink(missing_ok=True)
+            had_metadata = self.metadata.pop(filename, None) is not None
+            if had_metadata:
+                self._save_metadata()
+            raise
         metadata['enabled'] = True
         self.metadata[filename] = metadata
         self._save_metadata()

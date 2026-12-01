@@ -274,7 +274,9 @@ class SlobDictApplication(Adw.Application):
     def on_preferences(self, action: Gio.SimpleAction, param: GLib.Variant) -> None:
         """Open preferences dialog."""
         from .ui.preferences_dialog import PreferencesDialog
-        dialog = PreferencesDialog(self._ensure_main_window(), self.settings_manager)
+        dialog = PreferencesDialog(
+            self._ensure_main_window(), self.settings_manager, self.slob_client
+        )
         dialog.set_visible(True)
 
     def on_search(self, action: Gio.SimpleAction, param: GLib.Variant) -> None:
