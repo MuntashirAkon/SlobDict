@@ -19,7 +19,7 @@ import logging
 logger = logging.getLogger(__name__)
 CATALOG_CACHE_SCHEMA_VERSION = 1
 DEFAULT_CATALOG_URL = (
-    "https://raw.githubusercontent.com/MuntashirAkon/SlobDict/main/catalogs/default.json"
+    "https://raw.githubusercontent.com/MuntashirAkon/SlobDict/refs/heads/master/catalogs/default.json"
 )
 
 
