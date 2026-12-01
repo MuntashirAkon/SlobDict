@@ -312,6 +312,10 @@ class DictionariesDialog(Adw.Window):
 
     def _on_update_catalog_dictionary_clicked(self, button, source: str, dictionary_id: str) -> None:
         button.set_sensitive(False)
+        progress_window = self._show_progress_window(
+            _("Updating Dictionary"),
+            _("Downloading and converting the dictionary to SLOB format...\nThis may take a while."),
+        )
 
         def update() -> None:
             error = None
@@ -320,11 +324,12 @@ class DictionariesDialog(Adw.Window):
                     error = _("Dictionary update did not produce an installed file")
             except Exception as exception:
                 error = str(exception)
-            GLib.idle_add(self._on_catalog_update_complete, button, error)
+            GLib.idle_add(self._on_catalog_update_complete, button, error, progress_window)
 
         threading.Thread(target=update, daemon=True).start()
 
-    def _on_catalog_update_complete(self, button, error: Optional[str]) -> bool:
+    def _on_catalog_update_complete(self, button, error: Optional[str], progress_window) -> bool:
+        progress_window.close()
         button.set_sensitive(True)
         if error:
             self._show_error(_("Could not update dictionary: %s") % error)
@@ -550,6 +555,10 @@ class DictionariesDialog(Adw.Window):
         if not switch.get_active():
             return
         switch.set_sensitive(False)
+        progress_window = self._show_progress_window(
+            _("Installing Dictionary"),
+            _("Downloading and converting the dictionary to SLOB format...\nThis may take a while."),
+        )
 
         def install() -> None:
             error = None
@@ -560,11 +569,12 @@ class DictionariesDialog(Adw.Window):
                     error = _("Dictionary installation did not produce an installed file")
             except Exception as exception:
                 error = str(exception)
-            GLib.idle_add(self._on_catalog_install_complete, switch, error)
+            GLib.idle_add(self._on_catalog_install_complete, switch, error, progress_window)
 
         threading.Thread(target=install, daemon=True).start()
 
-    def _on_catalog_install_complete(self, switch, error: Optional[str]) -> bool:
+    def _on_catalog_install_complete(self, switch, error: Optional[str], progress_window) -> bool:
+        progress_window.close()
         switch.set_sensitive(True)
         if error:
             switch.set_active(False)
@@ -672,21 +682,20 @@ class DictionariesDialog(Adw.Window):
         import_button.connect("clicked", on_import_clicked)
         dialog.present()
 
-    def _import_dictionary_with_format(self, source_path: str, source_format: Optional[str] = None) -> None:
-        """Import dictionary with specified format in background thread."""
+    def _show_progress_window(self, title: str, message: str) -> Adw.Window:
+        """Show a modal spinner while a dictionary operation runs in the background."""
         # Create header bar with title
         header_bar = Adw.HeaderBar()
-        title_label = Adw.WindowTitle(title=_("Importing Dictionary"), subtitle=None)
+        title_label = Adw.WindowTitle(title=title, subtitle=None)
         header_bar.set_title_widget(title_label)
 
-        # Create custom dialog with spinner
         dialog_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         dialog_box.set_margin_top(12)
         dialog_box.set_margin_bottom(12)
         dialog_box.set_margin_start(12)
         dialog_box.set_margin_end(12)
 
-        label = Gtk.Label(label=_("Converting dictionary to SLOB format...\nThis may take a while."))
+        label = Gtk.Label(label=message)
         label.set_justify(Gtk.Justification.CENTER)
         dialog_box.append(label)
 
@@ -707,7 +716,16 @@ class DictionariesDialog(Adw.Window):
         progress_window.set_default_size(1, 1)
         progress_window.set_content(toolbar_view)
         progress_window.present()
-                
+
+        return progress_window
+
+    def _import_dictionary_with_format(self, source_path: str, source_format: Optional[str] = None) -> None:
+        """Import dictionary with specified format in background thread."""
+        progress_window = self._show_progress_window(
+            _("Importing Dictionary"),
+            _("Converting dictionary to SLOB format...\nThis may take a while."),
+        )
+
         def import_in_background() -> None:
             """Run import in background thread."""
             error = None
