@@ -62,8 +62,24 @@ class SlobClient:
             if dict_path.exists():
                 try:
                     slob = Slob(str(dict_path))
-                    self.dictionaries[dict_info['id']] = self.DictInfoInner(
-                        dict_id=slob.id,
+                    # Catalog IDs are the stable logical identity for catalog
+                    # dictionaries. For other imports, prefer the SLOB URI tag
+                    # and fall back to the file UUID when no URI is provided.
+                    dict_id = (
+                        dict_info.get('catalog_dictionary_id')
+                        or slob.tags.get('uri')
+                        or slob.id
+                    )
+                    if dict_id in self.dictionaries:
+                        logger.warning(
+                            "Skipping dictionary %s: logical ID %r is already loaded",
+                            display_name,
+                            dict_id,
+                        )
+                        slob.close()
+                        continue
+                    self.dictionaries[dict_id] = self.DictInfoInner(
+                        dict_id=dict_id,
                         dict_name=display_name,
                         slob=slob
                     )
