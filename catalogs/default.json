@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 1,
+  "version": 2,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -42,6 +42,19 @@
       "path": "OpenThesaurus Deutsch.dictionary",
       "copyright": "Dictionary content © 2003–2025 Daniel Naber, based on <a href=\"https://www.openthesaurus.de/\">OpenThesaurus.de</a>; distributed in OpenThesaurus Deutsch v2026.03.07 by Wolfgang Kreutz and Daniel Naber. The plugin identifies its content as CC-GNU LGPL. OpenThesaurus data is available under the <a href=\"https://www.openthesaurus.de/about/index\">GNU LGPL or CC BY-SA 4.0</a>. See the <a href=\"https://github.com/Tekl/openthesaurus-deutsch\">plugin source</a>.",
       "category": "Thesaurus"
+    },
+    {
+      "id": "dev.muntashir.dictionary.factbook.2025",
+      "name": "CIA World Factbook 2025",
+      "lang": "en",
+      "type": "slob",
+      "version": 2025,
+      "size": 23733034,
+      "hash": "a6ab4b4b51312ad25617735847d6094de6c307d153aeff6d838a4f6ddadac4a1",
+      "hash_algo": "SHA-256",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.factbook.2025/releases/download/2025/factbook_2025.slob",
+      "copyright": "The World Factbook 2025, Central Intelligence Agency. U.S. Government work; public domain.",
+      "category": "Monolingual"
     },
     {
       "id": "dev.muntashir.dictionary.freedict.eng-ara",
@@ -114,15 +127,13 @@
       "id": "dev.muntashir.dictionary.gcide.en",
       "name": "GNU Collaborative International Dictionary of English (GCIDE)",
       "lang": "en",
-      "type": "DictOrg",
+      "type": "slob",
       "version": 54,
-      "size": 14917700,
-      "hash": "b8ab96a461490bd8894750ab148643e1a306df102856ae2e0bebfe7b63e8515e",
+      "size": 19954150,
+      "hash": "55f1eca9691eb2e856ff4831cb96cb14b0f87ec1705b046d6d22ad24a7762c6c",
       "hash_algo": "SHA-256",
-      "url": "https://deb.debian.org/debian/pool/main/d/dict-gcide/dict-gcide_0.54_all.deb",
-      "compression": "deb",
-      "path": "usr/share/dictd/gcide.index",
-      "copyright": "GCIDE 0.54, based on Webster's Revised Unabridged Dictionary with additions from WordNet and volunteer contributors. Copyright © Patrick J. Cassidy and GCIDE contributors. Licensed under <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU GPL version 3 or later</a>. Packaged by Debian as <a href=\"https://packages.debian.org/sid/dict-gcide\">dict-gcide</a>.",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.gcide.en/releases/download/0.54/gcide_0.54.slob",
+      "copyright": "Based on Webster's Revised Unabridged Dictionary with additions from WordNet and volunteer contributors. Copyright © Patrick J. Cassidy and GCIDE contributors. Licensed under <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU GPL version 3 or later</a>.",
       "category": "Monolingual"
     },
     {
