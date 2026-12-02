@@ -11,8 +11,8 @@
   value. That field supports Pango markup, so links can be included.
 - Prefer native SLOB downloads. Record the exact download size and SHA-512 from
   the publisher's catalog or release metadata.
-- Give IDs stable values that remain unique across every catalog. Prefixing an
-  upstream project name (for example, `freedict:`) helps avoid collisions.
+- Give IDs stable reverse-domain values that remain unique across every catalog,
+  using the `dev.muntashir.dictionary.<name>.<variant>` namespace.
 - Increment the catalog's integer `version` whenever its contents change.
   Increment an entry's integer `version` when its downloadable dictionary
   changes. Date-based upstream versions can use `YYYYMMDD`.

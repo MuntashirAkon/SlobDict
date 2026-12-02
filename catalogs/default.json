@@ -3,7 +3,7 @@
   "version": 1,
   "dictionaries": [
     {
-      "id": "freedict:ara-eng",
+      "id": "dev.muntashir.dictionary.freedict.ara-eng",
       "name": "Arabic–English (FreeDict)",
       "lang": "ar",
       "type": "slob",
@@ -16,7 +16,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "beolingus:de-en",
+      "id": "dev.muntashir.dictionary.beolingus.de-en",
       "name": "Beolingus (German–English)",
       "lang": "de",
       "type": "Beolingus",
@@ -29,7 +29,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "openthesaurus:de",
+      "id": "dev.muntashir.dictionary.openthesaurus.de",
       "name": "OpenThesaurus (German)",
       "lang": "de",
       "type": "AppleDictBin",
@@ -44,7 +44,7 @@
       "category": "Thesaurus"
     },
     {
-      "id": "freedict:eng-ara",
+      "id": "dev.muntashir.dictionary.freedict.eng-ara",
       "name": "English–Arabic (FreeDict)",
       "lang": "en",
       "type": "slob",
@@ -57,7 +57,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "freedict:eng-jpn",
+      "id": "dev.muntashir.dictionary.freedict.eng-jpn",
       "name": "English–Japanese (FreeDict/WikDict)",
       "lang": "en",
       "type": "slob",
@@ -70,7 +70,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "freedict:eng-spa",
+      "id": "dev.muntashir.dictionary.freedict.eng-spa",
       "name": "English–Spanish (FreeDict/WikDict)",
       "lang": "en",
       "type": "slob",
@@ -83,7 +83,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "folkets:en-sv",
+      "id": "dev.muntashir.dictionary.folkets.en-sv",
       "name": "Folkets lexikon (English–Swedish)",
       "lang": "en",
       "type": "Xdxf",
@@ -96,7 +96,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "foldoc:en",
+      "id": "dev.muntashir.dictionary.foldoc.en",
       "name": "Free On-line Dictionary of Computing (FOLDOC)",
       "lang": "en",
       "type": "DictOrg",
@@ -111,7 +111,7 @@
       "category": "Monolingual"
     },
     {
-      "id": "gcide:en",
+      "id": "dev.muntashir.dictionary.gcide.en",
       "name": "GNU Collaborative International Dictionary of English (GCIDE)",
       "lang": "en",
       "type": "DictOrg",
@@ -126,7 +126,7 @@
       "category": "Monolingual"
     },
     {
-      "id": "moby:en-thesaurus-ii",
+      "id": "dev.muntashir.dictionary.moby.en-thesaurus-ii",
       "name": "Moby Thesaurus II",
       "lang": "en",
       "type": "DictOrg",
@@ -141,7 +141,7 @@
       "category": "Thesaurus"
     },
     {
-      "id": "wordnet:en-princeton",
+      "id": "dev.muntashir.dictionary.wordnet.en-princeton",
       "name": "WordNet 3.1",
       "lang": "en",
       "type": "Wordnet",
@@ -156,7 +156,7 @@
       "category": "Thesaurus"
     },
     {
-      "id": "academie:fr-1935",
+      "id": "dev.muntashir.dictionary.academie.fr-1935",
       "name": "Dictionnaire de l’Académie française (8e édition, 1935)",
       "lang": "fr",
       "type": "Stardict",
@@ -171,7 +171,7 @@
       "category": "Monolingual"
     },
     {
-      "id": "littre:fr",
+      "id": "dev.muntashir.dictionary.littre.fr",
       "name": "Dictionnaire Émile Littré",
       "lang": "fr",
       "type": "Stardict",
@@ -186,7 +186,7 @@
       "category": "Monolingual"
     },
     {
-      "id": "freedict:fra-spa",
+      "id": "dev.muntashir.dictionary.freedict.fra-spa",
       "name": "French–Spanish (FreeDict/WikDict)",
       "lang": "fr",
       "type": "slob",
@@ -199,7 +199,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "edrdg:jmdict-ja-en",
+      "id": "dev.muntashir.dictionary.jmdict.ja-en",
       "name": "JMdict (Japanese–English)",
       "lang": "ja",
       "type": "JMDict",
@@ -212,7 +212,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "edrdg:jmnedict-ja-en",
+      "id": "dev.muntashir.dictionary.jmnedict.ja-en",
       "name": "JMnedict (Japanese Names)",
       "lang": "ja",
       "type": "JMnedict",
@@ -225,7 +225,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "cc-kedict:ko-en",
+      "id": "dev.muntashir.dictionary.cc-kedict.ko-en",
       "name": "CC-KEDICT (Korean–English)",
       "lang": "ko",
       "type": "cc-kedict",
@@ -238,7 +238,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "dicionario-aberto:pt",
+      "id": "dev.muntashir.dictionary.dicionario-aberto.pt",
       "name": "Dicionário Aberto (Portuguese)",
       "lang": "pt",
       "type": "Stardict",
@@ -253,7 +253,7 @@
       "category": "Monolingual"
     },
     {
-      "id": "freedict:rus-eng",
+      "id": "dev.muntashir.dictionary.freedict.rus-eng",
       "name": "Russian–English (FreeDict)",
       "lang": "ru",
       "type": "slob",
@@ -266,7 +266,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "freedict:rus-deu",
+      "id": "dev.muntashir.dictionary.freedict.rus-deu",
       "name": "Russian–German (FreeDict)",
       "lang": "ru",
       "type": "slob",
@@ -279,7 +279,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "folkets:sv-en",
+      "id": "dev.muntashir.dictionary.folkets.sv-en",
       "name": "Folkets lexikon (Swedish–English)",
       "lang": "sv",
       "type": "Xdxf",
@@ -292,7 +292,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "cc-cedict:zh-en",
+      "id": "dev.muntashir.dictionary.cc-cedict.zh-en",
       "name": "CC-CEDICT (Chinese–English)",
       "lang": "zh",
       "type": "EDICT2",
@@ -307,7 +307,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "cfdict:zh-fr",
+      "id": "dev.muntashir.dictionary.cfdict.zh-fr",
       "name": "CFDICT (Chinese–French)",
       "lang": "zh",
       "type": "EDICT2",
@@ -320,7 +320,7 @@
       "category": "Bilingual"
     },
     {
-      "id": "handedict:zh-de",
+      "id": "dev.muntashir.dictionary.handedict.zh-de",
       "name": "HanDeDict (Chinese–German)",
       "lang": "zh",
       "type": "EDICT2",
