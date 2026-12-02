@@ -11,7 +11,7 @@ from gi.repository import Gtk, Adw, WebKit, Gio, GLib, Gdk, Pango
 from pathlib import Path
 from typing import List, Dict, Optional
 from concurrent.futures import ThreadPoolExecutor, Future
-from urllib.parse import quote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 from ..backend.slob_client import SlobClient
 from ..backend.http_server import HTTPServer_
 from ..backend.bookmarks_db import BookmarksDB
@@ -56,11 +56,12 @@ class MainWindow(Adw.ApplicationWindow):
             return self.term
 
     class NavigationHistory:
-        history: List[DictEntry] = []
-        current_index: int = 0
+        history: List[tuple[DictEntry, str]]
+        current_index: int
 
         def __init__(self) -> None:
-            pass
+            self.history = []
+            self.current_index = -1
 
         def has_next(self) -> bool:
             return self.current_index < len(self.history) - 1
@@ -68,24 +69,24 @@ class MainWindow(Adw.ApplicationWindow):
         def has_prev(self) -> bool:
             return self.current_index > 0
         
-        def next(self) -> Optional[DictEntry]:
+        def next(self) -> Optional[tuple[DictEntry, str]]:
             if self.has_next():
                 self.current_index += 1
                 return self.history[self.current_index]
             return None
 
-        def prev(self) -> Optional[DictEntry]:
+        def prev(self) -> Optional[tuple[DictEntry, str]]:
             if self.has_prev():
                 self.current_index -= 1
                 return self.history[self.current_index]
             return None
 
-        def add(self, entry: DictEntry) -> None:
+        def add(self, entry: DictEntry, fragment: str = "") -> None:
             # Remove any forward history if we're adding a new entry
             if self.has_next():
                 self.history = self.history[:self.current_index + 1]
             
-            self.history.append(entry)
+            self.history.append((entry, fragment))
             self.current_index = len(self.history) - 1
 
 
@@ -200,6 +201,7 @@ class MainWindow(Adw.ApplicationWindow):
         try:
             self.manager = WebKit.UserContentManager()
             self.webview = WebKit.WebView(user_content_manager=self.manager)
+            self.webview.connect("decide-policy", self._on_decide_policy)
 
             self.find_controller = self.webview.get_find_controller()
             self.find_controller.connect("found-text", self._on_found_text)
@@ -440,10 +442,11 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_nav_backward(self, action: Gio.SimpleAction, param: GLib.Variant) -> None:
         """Navigate to previous entry in navigation history."""
         if hasattr(self, 'webview'):
-            entry = self.navigation_history.prev()
-            if not entry:
+            state = self.navigation_history.prev()
+            if not state:
                 return
-            GLib.idle_add(self._render_entry, entry, False)
+            entry, fragment = state
+            GLib.idle_add(self._render_entry, entry, False, fragment)
             self.current_entry = entry
             self._update_bookmark_button()
             self._update_content_subtitle(entry.term)
@@ -452,10 +455,11 @@ class MainWindow(Adw.ApplicationWindow):
     def _on_nav_forward(self, action: Gio.SimpleAction, param: GLib.Variant) -> None:
         """Navigate to next entry in navigation history."""
         if hasattr(self, 'webview'):
-            entry = self.navigation_history.next()
-            if not entry:
+            state = self.navigation_history.next()
+            if not state:
                 return
-            GLib.idle_add(self._render_entry, entry, False)
+            entry, fragment = state
+            GLib.idle_add(self._render_entry, entry, False, fragment)
             self.current_entry = entry
             self._update_bookmark_button()
             self._update_content_subtitle(entry.term)
@@ -803,21 +807,122 @@ class MainWindow(Adw.ApplicationWindow):
         if self.settings_manager.enable_history:
             self.history_db.add_entry(entry)
 
-    def _render_entry(self, entry: DictEntry, update_history: bool = True) -> None:
+    def _on_decide_policy(self, webview, decision, decision_type) -> bool:
+        """Route dictionary links through app navigation and history."""
+        if decision_type != WebKit.PolicyDecisionType.NAVIGATION_ACTION:
+            return False
+
+        navigation_action = decision.get_navigation_action()
+        # App-driven loads (including back/forward) should go straight to the
+        # HTTP server; only clicks inside dictionary content enter this path.
+        if not navigation_action.is_user_gesture():
+            return False
+        uri = navigation_action.get_request().get_uri()
+        if not uri:
+            return False
+
+        parsed = urlparse(uri)
+        if parsed.scheme.casefold() == "bword":
+            term = unquote((parsed.netloc + parsed.path).lstrip("/"))
+            if term:
+                decision.ignore()
+                if self.pending_lookup_task:
+                    self.pending_lookup_task.cancel()
+                self.pending_lookup_task = self.executor.submit(
+                    self._load_link_task,
+                    term,
+                    None,
+                    None,
+                    unquote(parsed.fragment),
+                )
+                return True
+            return False
+
+        if (parsed.scheme != "http"
+                or parsed.netloc != f"127.0.0.1:{self.http_port}"
+                or not parsed.path.startswith("/slob/")):
+            return False
+
+        parts = parsed.path.split("/", 3)
+        if len(parts) != 4:
+            return False
+        source = unquote(parts[2])
+        term = unquote(parts[3])
+        blob_values = parse_qs(parsed.query).get("blob", [])
+        try:
+            term_id = int(blob_values[0]) if blob_values else None
+        except ValueError:
+            term_id = None
+        fragment = unquote(parsed.fragment)
+
+        current = self.current_entry
+        if (fragment and current and source == current.dict_id
+                and term_id == current.term_id):
+            # Keep in-page movement in the app's back/forward stack, but not
+            # in permanent lookup history.
+            self.navigation_history.add(current, fragment)
+            self._update_nav_buttons()
+            return False
+
+        decision.ignore()
+        if self.pending_lookup_task:
+            self.pending_lookup_task.cancel()
+        self.pending_lookup_task = self.executor.submit(
+            self._load_link_task, term, source, term_id, fragment
+        )
+        return True
+
+    def _load_link_task(
+        self,
+        term: str,
+        source: Optional[str],
+        term_id: Optional[int],
+        fragment: str,
+    ) -> None:
+        """Resolve a dictionary link, then record and render the target."""
+        if source:
+            entry = self.slob_client.get_entry(term, term_id, source)
+        else:
+            matches = self.slob_client.search(term, limit=150)
+            exact = [match for match in matches if match.term.casefold() == term.casefold()]
+            current_source = self.current_entry.dict_id if self.current_entry else None
+            entry = next(
+                (match for match in exact if match.dict_id == current_source),
+                exact[0] if exact else None,
+            )
+
+        if not entry:
+            logger.debug("Dictionary link target not found: %s", term)
+            return
+        if self.settings_manager.enable_history:
+            self.history_db.add_entry(entry)
+        GLib.idle_add(self._render_entry, entry, True, fragment or entry.fragment)
+
+    def _render_entry(
+        self,
+        entry: DictEntry,
+        update_history: bool = True,
+        fragment: Optional[str] = None,
+    ) -> None:
         """Render entry in webview."""
         if not hasattr(self, 'webview'):
             return
+
+        if fragment is None:
+            fragment = entry.fragment
 
         key = quote(entry.term, safe='')
         key_id = quote(str(entry.term_id), safe='')
         source = quote(entry.dict_id, safe='')
         
         url = f"http://127.0.0.1:{self.http_port}/slob/{source}/{key}?blob={key_id}"
+        if fragment:
+            url += f"#{quote(fragment, safe='-._~')}"
         logger.debug(f"Loading: {url}")
         
         # Update navigation history if this is a new entry (not from back/forward)
         if update_history:
-            self.navigation_history.add(entry)
+            self.navigation_history.add(entry, fragment)
             self._update_nav_buttons()
         
         # Update header bar subtitle with current key

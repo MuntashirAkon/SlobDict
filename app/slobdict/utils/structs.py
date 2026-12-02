@@ -4,11 +4,19 @@ from typing import Any
 from ..backend.slob import Blob
 
 class DictEntry(object):
-    def __init__(self, dict_id: str, dict_name: str, term_id: int, term: str):
+    def __init__(
+        self,
+        dict_id: str,
+        dict_name: str,
+        term_id: int,
+        term: str,
+        fragment: str = "",
+    ):
         self._dict_id: str = dict_id
         self._dict_name: str = dict_name
         self._term_id: int = term_id
         self._term: str = term
+        self._fragment: str = fragment
 
     @property
     def dict_id(self) -> str:
@@ -25,6 +33,10 @@ class DictEntry(object):
     @property
     def term(self) -> str:
         return self._term
+
+    @property
+    def fragment(self) -> str:
+        return self._fragment
 
     def __str__(self) -> str:
         return self.term

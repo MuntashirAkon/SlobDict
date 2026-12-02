@@ -187,7 +187,8 @@ class SlobClient:
                         dict_id=dict_id,
                         dict_name=dict_info.name,
                         term_id=int(match[0]),
-                        term=match[1]
+                        term=match[1],
+                        fragment=match[2],
                     ))
             except Exception as e:
                 logger.exception(f"Error searching {dict_info.name}")
@@ -195,7 +196,7 @@ class SlobClient:
         results.sort(key=lambda d: d.term.casefold())
         return results[:limit]
 
-    def _find_in_slob(self, slob: Slob, query: str, limit: int, request_id: Optional[int] = None) -> List[Tuple[int, str]]:
+    def _find_in_slob(self, slob: Slob, query: str, limit: int, request_id: Optional[int] = None) -> List[Tuple[int, str, str]]:
         """Find entries in a slob dictionary with cancellation support."""
         results = []
         try:
@@ -207,7 +208,7 @@ class SlobClient:
                     return []
 
                 _, blob = item
-                results.append((blob.id, blob.key))
+                results.append((blob.id, blob.key, blob.fragment))
                 if i == limit:
                     break
         except Exception as e:
