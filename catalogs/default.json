@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 4,
+  "version": 5,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -163,17 +163,15 @@
       "category": "Thesaurus"
     },
     {
-      "id": "dev.muntashir.dictionary.wordnet.en-princeton",
+      "id": "dev.muntashir.dictionary.wordnet.en",
       "name": "WordNet 3.1",
       "lang": "en",
-      "type": "Wordnet",
+      "type": "slob",
       "version": 31,
-      "size": 16358468,
-      "hash": "3f7d8be8ef6ecc7167d39b10d66954ec734280b5bdcd57f7d9eafe429d11c22a",
-      "hash_algo": "SHA-256",
-      "url": "https://wordnetcode.princeton.edu/wn3.1.dict.tar.gz",
-      "compression": "tar.gz",
-      "path": "dict",
+      "size": 16508272,
+      "hash": "ea87c6222aef60f4c6b045c3a99d967d57ba3ee8a110957e15a7efa840727ade85d711a7576729e440a7652aabc9b3c8ced835392b5c9c8c826f0bbb4342f38d",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.wordnet.en/releases/download/3.1/wordnet.slob",
       "copyright": "WordNet 3.1 Copyright 2011 by Princeton University. Redistribution requires preserving the copyright notice and disclaimer. See the <a href=\"https://wordnet.princeton.edu/license-and-commercial-use\">WordNet license</a> and <a href=\"https://wordnet.princeton.edu/citing-wordnet\">citation guidance</a>.",
       "category": "Thesaurus"
     },
