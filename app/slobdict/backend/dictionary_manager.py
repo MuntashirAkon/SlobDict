@@ -115,11 +115,8 @@ class DictionaryManager:
             import pyglossary.glossary_v2 as glossary_v2
             glossary_v2.cacheDir = str(self.cache_dir)
             Glossary.init()
-            from pyglossary.plugin_handler import PluginHandler
             import pyglossary.plugin_handler as plugin_handler
             plugin_handler.cacheDir = str(self.cache_dir)
-            custom_plugins = Path(__file__).parent / "pyglossary_plugins"
-            PluginHandler.loadPlugins(str(custom_plugins))
             try:
                 import pyglossary.plugins.aard2_slob.writer as slob_writer
                 slob_writer.cacheDir = str(self.cache_dir)
