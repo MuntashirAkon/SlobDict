@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 5,
+  "version": 6,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -123,15 +123,13 @@
       "id": "dev.muntashir.dictionary.foldoc.en",
       "name": "Free On-line Dictionary of Computing (FOLDOC)",
       "lang": "en",
-      "type": "DictOrg",
-      "version": 20250211,
-      "size": 2410268,
-      "hash": "136ba51701058a645d9d96a268b4f5646335555649c04b68ac4a17324a54afd3",
-      "hash_algo": "SHA-256",
-      "url": "https://deb.debian.org/debian/pool/main/d/dict-foldoc/dict-foldoc_20250211-1_all.deb",
-      "compression": "deb",
-      "path": "usr/share/dictd/foldoc.index",
-      "copyright": "The Free On-line Dictionary of Computing is © Denis Howe and licensed under the <a href=\"https://www.gnu.org/licenses/fdl-1.1.html\">GNU Free Documentation License 1.1 or later</a>, with no invariant sections, front-cover texts, or back-cover texts. The Debian package also includes Dictionary.debian, © 2000–2004 Joey Hess and Robert D. Hilliard, distributed under identical terms. Refer to it as <a href=\"https://foldoc.org/\">The Free On-line Dictionary of Computing</a>, Editor Denis Howe.",
+      "type": "slob",
+      "version": 20261203,
+      "size": 3138278,
+      "hash": "7da66efc4a3161f23c82ced70fdac7eeef6db3af0090bbabeb5884a93aac46f2edd7d8f22a0935761b4a8d9ac62ec37a10e75ca7cf9a37ad095f9940bd871643",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.foldoc.en/releases/download/2026.12.03/foldoc.slob",
+      "copyright": "The Free On-line Dictionary of Computing © Denis Howe 1985–2025, licensed under the <a href=\"https://www.gnu.org/licenses/fdl-1.1.html\">GNU Free Documentation License 1.1 or later</a>, with no invariant sections or cover texts. Source: <a href=\"https://foldoc.org/\">FOLDOC</a>, Editor Denis Howe. Full license is included as a dictionary entry.",
       "category": "Monolingual"
     },
     {
