@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 3,
+  "version": 4,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -181,14 +181,12 @@
       "id": "dev.muntashir.dictionary.academie.fr-1935",
       "name": "Dictionnaire de l’Académie française (8e édition, 1935)",
       "lang": "fr",
-      "type": "Stardict",
+      "type": "slob",
       "version": 20080601,
-      "size": 5628905,
-      "hash": "914c5c7ba430eacb36b424c83891282dec4ed6ddbe7b31a905ca32c0a7f03c16",
-      "hash_algo": "SHA-256",
-      "url": "https://www.ebooksgratuits.com/stardict/stardict-dico_result_38.xdxf-2.4.2.tar.bz2",
-      "compression": "tar.bz2",
-      "path": "stardict-Dico_result_38.xdxf-2.4.2/Dico_result_38.xdxf.ifo",
+      "size": 6411783,
+      "hash": "561c137f74a1d06776e13f8b489f0c179a8f9596a1899e07aad237cf6e1a5e69634e093ba2e98385095021172ed553ed3e31e2e3f4f434ec32fa3ec3cac359f5",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.academie.fr-1935/releases/download/2008.06.01/acadfran.slob",
       "copyright": "Dictionnaire de l’Académie française, 8e édition (1932–1935), public domain. StarDict conversion by C. Durville, based on digitization by <a href=\"https://www.ebooksgratuits.com/details.php?book=1609\">Ebooks libres et gratuits</a>; the site permits non-commercial use.",
       "category": "Monolingual"
     },
