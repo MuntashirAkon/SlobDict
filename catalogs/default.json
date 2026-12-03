@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 2,
+  "version": 3,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -19,12 +19,12 @@
       "id": "dev.muntashir.dictionary.beolingus.de-en",
       "name": "Beolingus (German–English)",
       "lang": "de",
-      "type": "Beolingus",
-      "version": 20261126,
-      "size": 9148054,
-      "hash": "6d2e138e620928902b7e3b32581f7a6e4fce344747feb0086b7fe9fa78681524",
-      "hash_algo": "SHA-256",
-      "url": "https://ftp.tu-chemnitz.de/pub/Local/urz/ding/de-en-devel/de-en.txt.gz",
+      "type": "slob",
+      "version": 20261202,
+      "size": 36088793,
+      "hash": "48ab8d28d61b7910f295b9f93f53af20cefc77948e6cd22454e786d533fe4499ae75312c52a74939af98fef3e6f6db0c3892f7dc750ac924cfaaa4ce308887ae",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.beolingus.de-en/releases/download/2026.12.02/beolingus.de-en.slob",
       "copyright": "Beolingus German-English translations. Copyright © Frank Richter and contributors, 1995–2026. Licensed under <a href=\"https://ftp.tu-chemnitz.de/pub/Local/urz/ding/de-en-devel/COPYING\">GNU General Public License version 2 or later</a>. Source: <a href=\"https://dict.tu-chemnitz.de/index.html.en\">Beolingus, TU Chemnitz</a>.",
       "category": "Bilingual"
     },
@@ -42,6 +42,19 @@
       "path": "OpenThesaurus Deutsch.dictionary",
       "copyright": "Dictionary content © 2003–2025 Daniel Naber, based on <a href=\"https://www.openthesaurus.de/\">OpenThesaurus.de</a>; distributed in OpenThesaurus Deutsch v2026.03.07 by Wolfgang Kreutz and Daniel Naber. The plugin identifies its content as CC-GNU LGPL. OpenThesaurus data is available under the <a href=\"https://www.openthesaurus.de/about/index\">GNU LGPL or CC BY-SA 4.0</a>. See the <a href=\"https://github.com/Tekl/openthesaurus-deutsch\">plugin source</a>.",
       "category": "Thesaurus"
+    },
+    {
+      "id": "dev.muntashir.dictionary.beolingus.en-de",
+      "name": "Beolingus (English–German)",
+      "lang": "en",
+      "type": "slob",
+      "version": 20261202,
+      "size": 34795005,
+      "hash": "df9a25c34984626c7b5480478854670db5276350e8e1c4b5d9600f2d2c4aefa2c8f899a5ae04cd168d58b2a49d65c9cc1635569582614fc1d355e4600ccb8ea8",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.beolingus.en-de/releases/download/2026.12.02/beolingus.en-de.slob",
+      "copyright": "Beolingus German-English translations. Copyright © Frank Richter and contributors, 1995–2026. Licensed under <a href=\"https://ftp.tu-chemnitz.de/pub/Local/urz/ding/de-en-devel/COPYING\">GNU General Public License version 2 or later</a>. Source: <a href=\"https://dict.tu-chemnitz.de/index.html.en\">Beolingus, TU Chemnitz</a>.",
+      "category": "Bilingual"
     },
     {
       "id": "dev.muntashir.dictionary.factbook.2025",
