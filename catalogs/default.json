@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 7,
+  "version": 8,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -242,12 +242,12 @@
       "id": "dev.muntashir.dictionary.cc-kedict.ko-en",
       "name": "CC-KEDICT (Korean–English)",
       "lang": "ko",
-      "type": "cc-kedict",
+      "type": "slob",
       "version": 20190914,
-      "size": 1953328,
-      "hash": "378a7c7aa5f2773ef91b3a4336912b04cb1bf3203f21d4db460af65263280821",
-      "hash_algo": "SHA-256",
-      "url": "https://raw.githubusercontent.com/mhagiwara/cc-kedict/625a7556e7579d415727358d5b6e873aa5a50338/kedict.yml",
+      "size": 1662902,
+      "hash": "ef9081c231c6340d17725968db26cdd4e6e7aa80916eab93f54be9e76067069000b99b5af62f7d1742644f12b2c81206921e90de77c55aa3c18b26e9cf44f373",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.cc-kedict.ko-en/releases/download/2019.09.14/cc_kedict.slob",
       "copyright": "CC-KEDICT by Masato Hagiwara and contributors, based mostly on English Wiktionary. Licensed under <a href=\"https://creativecommons.org/licenses/by-sa/3.0/\">Creative Commons Attribution-ShareAlike 3.0</a>. Source: <a href=\"https://github.com/mhagiwara/cc-kedict\">CC-KEDICT</a>.",
       "category": "Bilingual"
     },
