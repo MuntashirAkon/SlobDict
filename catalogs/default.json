@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 9,
+  "version": 11,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -146,17 +146,15 @@
       "category": "Monolingual"
     },
     {
-      "id": "dev.muntashir.dictionary.moby.en-thesaurus-ii",
+      "id": "dev.muntashir.dictionary.moby-thesaurus.en",
       "name": "Moby Thesaurus II",
       "lang": "en",
-      "type": "DictOrg",
-      "version": 1,
-      "size": 10983400,
-      "hash": "0d9d81a1d35ccbfe7b3af36086329d7fe93e90c452d4a6a8a57cfab85051b712",
-      "hash_algo": "SHA-256",
-      "url": "https://archive.ubuntu.com/ubuntu/pool/main/d/dict-moby-thesaurus/dict-moby-thesaurus_1.0-6.4_all.deb",
-      "compression": "deb",
-      "path": "usr/share/dictd/moby-thesaurus.index",
+      "type": "slob",
+      "version": 10,
+      "size": 10822689,
+      "hash": "aaaaa9c06eb07315b5169c8dc82c374aa0d24c48a290adde8693625294bfe37a4b47416aee2de9ee7e34dc7963199880c0563e83cff9eb70b604d9a51fb6d853",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.moby-thesaurus.en/releases/download/1.0/moby.slob",
       "copyright": "Moby Thesaurus II by Grady Ward. Public domain material by grant from the author, January 2001. <a href=\"https://www.gutenberg.org/ebooks/3202\">Project Gutenberg edition</a>.",
       "category": "Thesaurus"
     },
