@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 12,
+  "version": 13,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -13,6 +13,19 @@
       "hash_algo": "SHA-512",
       "url": "https://download.freedict.org/dictionaries/ara-eng/0.6.3/freedict-ara-eng-0.6.3.slob",
       "copyright": "Copyright © 1999–2017 Arabeyes.org and FreeDict contributors. Licensed under <a href=\"https://www.gnu.org/licenses/old-licenses/gpl-2.0.html\">GNU GPL version 2 or later</a>. Source: <a href=\"https://www.arabeyes.org/project.php?proj=Wordlist\">Arabeyes Wordlist</a> via <a href=\"https://freedict.org/\">FreeDict</a>.",
+      "category": "Bilingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.gnu-fdl.cs-en",
+      "name": "Czech–English (GNU/FDL)",
+      "lang": "cs",
+      "type": "slob",
+      "version": 20261203,
+      "size": 5130251,
+      "hash": "4fd552b0368e223bfffafbdb9f88d7aff55802fba0d5ca13dedeb9910b52013b96e818165783577481e50c05409e98005628901a2348eb1cbed0ab9cc757cf0c",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.gnu-fdl.cs-en/releases/download/2026.12.03/gnu_fdl.cs-en.slob",
+      "copyright": "Svobodný anglicko-český slovník, copyright © 2001–2003 Milan Svoboda; source data copyright © 2016–2021 xHire and contributors, with later modifications copyright © 2020–2026 Jiří Němec and EasyDict contributors. Licensed under <a href=\"https://www.gnu.org/licenses/old-licenses/fdl-1.1.html\">GNU Free Documentation License 1.1 or later</a>. Source: <a href=\"https://github.com/jiri-one/easydict/tree/main/data/en-cs\">EasyDict</a>. Full license and attribution notice are included in the SLOB.",
       "category": "Bilingual"
     },
     {
@@ -144,6 +157,19 @@
       "url": "https://github.com/slobhub/dev.muntashir.dictionary.gcide.en/releases/download/0.54/gcide_0.54.slob",
       "copyright": "Based on Webster's Revised Unabridged Dictionary with additions from WordNet and volunteer contributors. Copyright © Patrick J. Cassidy and GCIDE contributors. Licensed under <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU GPL version 3 or later</a>.",
       "category": "Monolingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.gnu-fdl.en-cs",
+      "name": "English–Czech (GNU/FDL)",
+      "lang": "en",
+      "type": "slob",
+      "version": 20261203,
+      "size": 4857687,
+      "hash": "6c3c0f1114d8445689cab522d50f9f511dfcdb3278504393df2f501ecdcc90fd2a12c6e6e2b3c1698a0f774c29a942828ade758c976f25908a1c933fb5861628",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.gnu-fdl.en-cs/releases/download/2026.12.03/gnu_fdl.en-cs.slob",
+      "copyright": "Svobodný anglicko-český slovník, copyright © 2001–2003 Milan Svoboda; source data copyright © 2016–2021 xHire and contributors, with later modifications copyright © 2020–2026 Jiří Němec and EasyDict contributors. Licensed under <a href=\"https://www.gnu.org/licenses/old-licenses/fdl-1.1.html\">GNU Free Documentation License 1.1 or later</a>. Source: <a href=\"https://github.com/jiri-one/easydict/tree/main/data/en-cs\">EasyDict</a>. Full license and attribution notice are included in the SLOB.",
+      "category": "Bilingual"
     },
     {
       "id": "dev.muntashir.dictionary.moby-thesaurus.en",
