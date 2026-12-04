@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 14,
+  "version": 15,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -325,6 +325,32 @@
       "hash_algo": "SHA-512",
       "url": "https://download.freedict.org/dictionaries/rus-deu/2025.11.23/freedict-rus-deu-2025.11.23.slob",
       "copyright": "Russian–German dictionary data from WikDict, distributed by <a href=\"https://freedict.org/\">FreeDict</a>. Licensed under <a href=\"https://creativecommons.org/licenses/by-sa/3.0/\">Creative Commons Attribution-ShareAlike 3.0</a>. Source: <a href=\"https://www.wikdict.com/page/about\">WikDict</a>.",
+      "category": "Bilingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.openrussian.ru-en",
+      "name": "Russian–English (OpenRussian)",
+      "lang": "ru",
+      "type": "slob",
+      "version": 20261204,
+      "size": 95840555,
+      "hash": "17b13e3e97f16ce2958375285ff706388c97f4994f65932f8a619e8d1d4fc5a6f286971e203ea01884b7417f9a8f92b637450f43c2a582fb0e54309a30833299",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.openrussian.ru-en/releases/download/2026.12.04/openrussian.ru-en.slob",
+      "copyright": "OpenRussian dictionary data © OpenRussian contributors, licensed under <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Example sentences from <a href=\"https://tatoeba.org/\">Tatoeba</a> are licensed under <a href=\"https://creativecommons.org/licenses/by/2.0/fr/\">CC BY 2.0 FR</a>. See the included LICENSE entry.",
+      "category": "Bilingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.openrussian.ru-de",
+      "name": "Russian–German (OpenRussian)",
+      "lang": "ru",
+      "type": "slob",
+      "version": 20261204,
+      "size": 94386398,
+      "hash": "df4aa06952fbec0f933b5402a9c5f6b5a281700ce1d4312aefff1a50a2c2be97872f12e2c04828a3b4997c7d520f92e0761b0eeb44dd0ae0357eaa143ee58081",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.openrussian.ru-de/releases/download/2026.12.04/openrussian.ru-de.slob",
+      "copyright": "OpenRussian dictionary data © OpenRussian contributors, licensed under <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Example sentences from <a href=\"https://tatoeba.org/\">Tatoeba</a> are licensed under <a href=\"https://creativecommons.org/licenses/by/2.0/fr/\">CC BY 2.0 FR</a>. See the included LICENSE entry.",
       "category": "Bilingual"
     },
     {
