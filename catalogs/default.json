@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 13,
+  "version": 14,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -260,6 +260,19 @@
       "hash_algo": "SHA-512",
       "url": "https://github.com/slobhub/dev.muntashir.dictionary.jmnedict.ja-en/releases/download/2026.12.03/jmnedict.slob",
       "copyright": "JMnedict/ENAMDICT. Copyright © James William Breen and the Electronic Dictionary Research and Development Group (EDRDG). Licensed under the <a href=\"https://www.edrdg.org/edrdg/licence.html\">EDRDG General Dictionary Licence (CC BY-SA 4.0)</a>. Attribution and regular data updates are required. Source: <a href=\"https://www.edrdg.org/pub/Nihongo/\">EDRDG dictionary archive</a>.",
+      "category": "Bilingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.kanjidic2.ja",
+      "name": "KANJIDIC2 (Japanese Kanji)",
+      "lang": "ja",
+      "type": "slob",
+      "version": 20261204,
+      "size": 771571,
+      "hash": "3c868c6947bfbe1faacab09c2c4a13820e87d8edd3b53f6f853aa4a1eaa7ad4259fa32f9eb53d6ce1c88df1c60a0a7a23e54d1f8531cb824f79a39ba34f12d40",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.kanjidic2.ja/releases/download/2026.12.04/kanjidic2.slob",
+      "copyright": "KANJIDIC2 data © the Electronic Dictionary Research and Development Group (EDRDG), licensed under <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">Creative Commons Attribution-ShareAlike 4.0</a>. Attribution and regular data updates are required. Source: <a href=\"https://www.edrdg.org/kanjidic/\">KANJIDIC2 project</a>.",
       "category": "Bilingual"
     },
     {
