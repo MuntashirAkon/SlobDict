@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 15,
+  "version": 16,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -364,6 +364,58 @@
       "hash_algo": "SHA-512",
       "url": "https://github.com/slobhub/dev.muntashir.dictionary.folkets.sv-en/releases/download/2026.12.02/folkets.sv-en.slob",
       "copyright": "Folkets lexikon content, based on and extended from the former Lexin Swedish–English dictionary. Licensed under <a href=\"https://creativecommons.org/licenses/by-sa/2.5/\">Creative Commons Attribution-ShareAlike 2.5 Generic</a>. Hosted by <a href=\"https://www.kth.se/en/eecs\">KTH Royal Institute of Technology</a>.",
+      "category": "Bilingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.lexin.sv",
+      "name": "Svenska ord (LEXIN)",
+      "lang": "sv",
+      "type": "slob",
+      "version": 20261116,
+      "size": 7755186,
+      "hash": "fa8b5af3e2490bb935d7869f9f88c33f94da3dacf0a45e45ea5a22a79433602d1449252ac8d81345ea6c9722d7787eb80286b4fc8fe04934e1735943f90710e8",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.lexin.sv/releases/download/2026.11.16/lexin.sv.slob",
+      "copyright": "LEXIN data © Institute for Language and Folklore (Isof) and contributors. Licensed under <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution 4.0 International</a>. Source: <a href=\"https://sprakresurser.isof.se/lexin/\">Isof Lexin</a>.",
+      "category": "Monolingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.lexin.sv-ar",
+      "name": "LEXIN (Swedish–Arabic)",
+      "lang": "sv",
+      "type": "slob",
+      "version": 20261116,
+      "size": 9463080,
+      "hash": "982f95de4ba772b11440ddeb2f4db488cc8a62f0e2313fe413cc0a9ecff6aa6f191679da67c70549bd95935ad987f9faf74d0cf0b213e1ff9ba0d71005103d24",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.lexin.sv-ar/releases/download/2026.11.16/lexin.sv-ar.slob",
+      "copyright": "LEXIN data © Institute for Language and Folklore (Isof) and contributors. Licensed under <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution 4.0 International</a>. Source: <a href=\"https://sprakresurser.isof.se/lexin/\">Isof Lexin</a>.",
+      "category": "Bilingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.lexin.sv-fa",
+      "name": "LEXIN (Swedish–Persian)",
+      "lang": "sv",
+      "type": "slob",
+      "version": 20261116,
+      "size": 8974226,
+      "hash": "8ecddf62951ad64c9ebe3897bf41cab0d7c4f17c432302e28687df02d3717bb6ea458aacafcec357220f8266d0d54137fce1e441c30fa4f306f48b83b8b9bb63",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.lexin.sv-fa/releases/download/2026.11.16/lexin.sv-fa.slob",
+      "copyright": "LEXIN data © Institute for Language and Folklore (Isof) and contributors. Licensed under <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution 4.0 International</a>. Source: <a href=\"https://sprakresurser.isof.se/lexin/\">Isof Lexin</a>.",
+      "category": "Bilingual"
+    },
+    {
+      "id": "dev.muntashir.dictionary.lexin.sv-so",
+      "name": "LEXIN (Swedish–Somali)",
+      "lang": "sv",
+      "type": "slob",
+      "version": 20261116,
+      "size": 9272429,
+      "hash": "238a9f90b6a60db5aa91fc70f5413342bf6637c6966db8cc4b5df4481dad28b4f447e92b0ddb4d260a71fe28a0249651ef1e3fa618d2b68059a84037993846dd",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.lexin.sv-so/releases/download/2026.11.16/lexin.sv-so.slob",
+      "copyright": "LEXIN data © Institute for Language and Folklore (Isof) and contributors. Licensed under <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution 4.0 International</a>. Source: <a href=\"https://sprakresurser.isof.se/lexin/\">Isof Lexin</a>.",
       "category": "Bilingual"
     },
     {
