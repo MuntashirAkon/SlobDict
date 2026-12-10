@@ -1,6 +1,6 @@
 {
   "type": "slobdict",
-  "version": 16,
+  "version": 17,
   "dictionaries": [
     {
       "id": "dev.muntashir.dictionary.freedict.ara-eng",
@@ -53,6 +53,19 @@
       "url": "https://github.com/slobhub/dev.muntashir.dictionary.openthesaurus.de/releases/download/2026.03.07/openthesaurus.slob",
       "copyright": "Dictionary content © 2003–2025 Daniel Naber, based on <a href=\"https://www.openthesaurus.de/\">OpenThesaurus.de</a>; distributed in OpenThesaurus Deutsch v2026.03.07 by Wolfgang Kreutz and Daniel Naber. The plugin identifies its content as CC-GNU LGPL. OpenThesaurus data is available under the <a href=\"https://www.openthesaurus.de/about/index\">GNU LGPL or CC BY-SA 4.0</a>. See the <a href=\"https://github.com/Tekl/openthesaurus-deutsch\">plugin source</a>.",
       "category": "Thesaurus"
+    },
+    {
+      "id": "dev.muntashir.dictionary.opengreek.el-en",
+      "name": "Lemma: Modern Greek to English Dictionary",
+      "lang": "el",
+      "type": "slob",
+      "version": 10305,
+      "size": 21018975,
+      "hash": "7666dc35864ac5a92f34984e8ff28da1e942c4823b0222061f04257f9720f3dfdcb67284e1103d65bbff0525dfc6f31cb073989cbf1e7150e584e182480b21af",
+      "hash_algo": "SHA-512",
+      "url": "https://github.com/slobhub/dev.muntashir.dictionary.opengreek.el-en/releases/download/1.3.5/opengreek.slob",
+      "copyright": "Lemma dictionary content derived from <a href=\"https://en.wiktionary.org/wiki/Wiktionary:Main_Page\">English Wiktionary</a>, © Wiktionary contributors; licensed under <a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA 4.0</a>. Inflection data from <a href=\"https://github.com/open-greek/dilemma\">Dilemma</a>; frequency ranking data from <a href=\"https://github.com/hermitdave/FrequencyWords/blob/master/LICENSE\">FrequencyWords (MIT)</a>. Source: <a href=\"https://github.com/open-greek/lemma\">OpenGreek Lemma</a>. Full attribution and license information are included in the SLOB.",
+      "category": "Bilingual"
     },
     {
       "id": "dev.muntashir.dictionary.beolingus.en-de",
