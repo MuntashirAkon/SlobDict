@@ -90,6 +90,7 @@ or
 
 - https://github.com/timlau/adw_template_app
 - https://github.com/cosimoc/gnome-example-search-provider
+- https://github.com/sunwxg/gnome-shell-extension-dict
 
 ## License
 
