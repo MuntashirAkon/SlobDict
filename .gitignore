@@ -8,6 +8,8 @@ builddir/
 build/
 repo/
 icu/
+blueprint-compiler/
+libadwaita/
 libzim/
 lzo-*/
 xapian-core-*/

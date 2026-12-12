@@ -42,7 +42,7 @@ Run `slobdict -h` or `flatpak run dev.muntashir.SlobDictGTK -h` for help.
 
 ### GNOME Extension
 
-[![Get it on GNOME Extensions](https://extensions.gnome.org/screenshot/get_it_on_gnome_extensions.png)](https://extensions.gnome.org/extension/9547/slob-dictionary-quick-lookup/)
+[<img alt="Get it on GNOME Extensions" height="100" src="https://raw.githubusercontent.com/andyholmes/gnome-shell-extensions-badge/master/get-it-on-ego.svg?sanitize=true" />](https://extensions.gnome.org/extension/9547/slob-dictionary-quick-lookup/)
 
 Slob Dictionary Quick Lookup looks up the primary selection using a four-finger touchpad gesture or a keyboard shortcut you configure. The extension reads the primary selection when you trigger a lookup. Wayland users must log out and log back in after installing or updating the extension.
 
