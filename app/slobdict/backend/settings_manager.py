@@ -31,6 +31,7 @@ class SettingsManager:
             'enable_javascript': True,
             'port': 8013,
             'zoom_level': 1.0,
+            'catalog_last_checked': 0,
         }
         
         # Callbacks for settings changes
@@ -160,6 +161,15 @@ class SettingsManager:
     def zoom_level(self, value: float) -> None:
         """Current zoom level"""
         self._set("zoom_level", value)
+
+    @property
+    def catalog_last_checked(self) -> int:
+        """Unix timestamp of the last catalog refresh attempt."""
+        return int(self._get("catalog_last_checked", 0))
+
+    @catalog_last_checked.setter
+    def catalog_last_checked(self, value: int) -> None:
+        self._set("catalog_last_checked", int(value))
 
     def register_callback(self, key: str, callback: Callable) -> None:
         """

@@ -229,12 +229,14 @@ class DictionariesDialog(Adw.Window):
             dict_info.get("catalog_lang") or dict_info.get("lang") or ""
         )
         size = dict_info.get("catalog_size")
+        update_entry = self._catalog_update_for(dict_info)
         subtitle = " · ".join(value for value in (
             count_text,
             language,
             dict_info.get("catalog_category", ""),
             GLib.format_size(size) if size is not None else "",
             self._catalog_source_display(dict_info.get("catalog_source", "")),
+            _("Update available") if update_entry else "",
         ) if value)
         row = Adw.ActionRow()
         row.set_use_markup(False)
@@ -243,7 +245,6 @@ class DictionariesDialog(Adw.Window):
         row.set_activatable(True)
         row.connect("activated", self._on_installed_row_activated, dict_info)
 
-        update_entry = self._catalog_update_for(dict_info)
         if update_entry:
             update_button = Gtk.Button()
             update_button.set_icon_name("software-update-available-symbolic")

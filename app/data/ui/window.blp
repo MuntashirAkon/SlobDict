@@ -73,6 +73,12 @@ template $MainWindow : Adw.ApplicationWindow {
           hexpand: false;
           vexpand: true;
 
+          Adw.Banner catalog_update_banner {
+            title: _("Dictionary updates are available.");
+            button-label: _("View");
+            revealed: false;
+          }
+
           // Search entry for lookup
           Gtk.SearchEntry search_entry {
             margin-top: 8;

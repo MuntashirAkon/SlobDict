@@ -6,6 +6,7 @@ gi.require_version("Adw", "1")
 gi.require_version("WebKit", "6.0")
 gi.require_version("Pango", "1.0")
 import logging
+import time
 
 from gi.repository import Gtk, Adw, WebKit, Gio, GLib, Gdk, Pango
 from pathlib import Path
@@ -105,6 +106,7 @@ class MainWindow(Adw.ApplicationWindow):
     find_button: Gtk.Button = Gtk.Template.Child()
     nav_buttons_box: Gtk.Box = Gtk.Template.Child()
     search_entry: Gtk.SearchEntry = Gtk.Template.Child()
+    catalog_update_banner: Adw.Banner = Gtk.Template.Child()
     history_search_entry: Gtk.SearchEntry = Gtk.Template.Child()
     results_list: Gtk.ListBox = Gtk.Template.Child()
     webview_container: Gtk.Box = Gtk.Template.Child()
@@ -182,6 +184,7 @@ class MainWindow(Adw.ApplicationWindow):
         """Setup UI elements from template."""
         # Connect search signals
         self.search_entry.connect("search-changed", self._on_search_changed)
+        self.catalog_update_banner.connect("button-clicked", self._on_catalog_update_banner_clicked)
         self.history_search_entry.connect("search-changed", self._on_history_search_changed)
 
         # Connect results list
@@ -436,10 +439,42 @@ class MainWindow(Adw.ApplicationWindow):
             self._on_search_changed(self.search_entry)
         if hasattr(self, 'history_search_entry'):
             self._on_history_search_changed(self.history_search_entry)
+        if hasattr(self, 'catalog_update_banner'):
+            self._set_catalog_update_banner(self._catalog_updates_available())
 
     def on_window_shown(self, widget) -> None:
         """Focus search entry when window is shown."""
         self.search_entry.grab_focus()
+        now = int(time.time())
+        if now - self.settings_manager.catalog_last_checked >= 7 * 24 * 60 * 60:
+            self.settings_manager.catalog_last_checked = now
+            self.executor.submit(self._refresh_catalogs_for_updates)
+
+    def _refresh_catalogs_for_updates(self) -> None:
+        self.slob_client.catalog_manager.load_configured_catalogs(force_refresh=True)
+        GLib.idle_add(
+            self._set_catalog_update_banner, self._catalog_updates_available()
+        )
+
+    def _catalog_updates_available(self) -> bool:
+        for metadata in self.slob_client.dict_manager.metadata.values():
+            source = metadata.get("catalog_source")
+            dictionary_id = metadata.get("catalog_dictionary_id")
+            catalog = self.slob_client.catalog_manager.get_catalog(source) if source else None
+            latest = catalog.get_dictionary(dictionary_id) if catalog and dictionary_id else None
+            if latest and (
+                latest.version != metadata.get("catalog_version")
+                or latest.hash != metadata.get("catalog_hash")
+            ):
+                return True
+        return False
+
+    def _set_catalog_update_banner(self, has_updates: bool) -> bool:
+        self.catalog_update_banner.set_revealed(has_updates)
+        return GLib.SOURCE_REMOVE
+
+    def _on_catalog_update_banner_clicked(self, banner) -> None:
+        self.get_application().activate_action("dictionaries", None)
 
     def _on_nav_backward(self, action: Gio.SimpleAction, param: GLib.Variant) -> None:
         """Navigate to previous entry in navigation history."""
