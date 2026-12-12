@@ -3,13 +3,18 @@
 @media (prefers-color-scheme: dark) {
     .ROOT_CSS {}
 
-    html {
+    html:not(.standalone-image-viewer) {
         filter: invert(1) hue-rotate(180deg) !important;
         background-color: var(--color-bg-inverted) !important;
     }
 
-    body {
+    body:not(.standalone-image-viewer) {
         background-color: var(--color-bg-inverted) !important;
+    }
+
+    html.standalone-image-viewer,
+    body.standalone-image-viewer {
+        background-color: #000 !important;
     }
 
     * {
@@ -18,11 +23,15 @@
         -webkit-font-smoothing: antialiased !important;
     }
 
-    img,
+    img:not(.standalone-image),
     video,
     iframe,
     canvas,
     [style*="background-image"] {
+        filter: invert(1) hue-rotate(180deg) !important;
+    }
+
+    img.standalone-image {
         filter: invert(1) hue-rotate(180deg) !important;
     }
 }
