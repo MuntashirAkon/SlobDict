@@ -2,10 +2,11 @@
 
 import logging
 import json
+import hashlib
 import threading
 
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs, unquote, quote
+from urllib.parse import urlparse, parse_qs, unquote, quote, urlencode, urlunsplit
 from typing import Any, Optional, Dict, List
 from .slob_client import SlobClient
 
@@ -74,15 +75,35 @@ class DictionaryHTTPHandler(BaseHTTPRequestHandler):
         content = entry.content
         content_type = entry.content_type
 
+        if query.get("fit_image", [""])[0] == "1" and content_type.casefold().startswith("image/"):
+            raw_query = urlencode([
+                (name, value)
+                for name, values in query.items()
+                if name != "fit_image"
+                for value in values
+            ])
+            raw_uri = urlunsplit(("", "", path, raw_query, ""))
+            from ..utils.image_viewer import standalone_image_html
+            content = standalone_image_html(raw_uri)
+            content_type = "text/html; charset=utf-8"
+
         content_bytes = content.encode('utf-8') if isinstance(content, str) else content
+        etag = '"' + hashlib.sha256(content_bytes).hexdigest() + '"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "public, max-age=0, must-revalidate")
+            self.end_headers()
+            return
 
         # Serve content with appropriate cache headers
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Content-Length", str(len(content_bytes)))
+        self.send_header("ETag", etag)
         
-        self.send_header("Cache-Control", "public, max-age=3600")
+        self.send_header("Cache-Control", "public, max-age=0, must-revalidate")
         # self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
         # self.send_header("Pragma", "no-cache")
         # self.send_header("Expires", "0")

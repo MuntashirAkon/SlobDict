@@ -925,6 +925,7 @@ class MainWindow(Adw.ApplicationWindow):
         source = quote(entry.dict_id, safe='')
         
         url = f"http://127.0.0.1:{self.http_port}/slob/{source}/{key}?blob={key_id}"
+        url += "&fit_image=1"
         if fragment:
             url += f"#{quote(fragment, safe='-._~')}"
         logger.debug(f"Loading: {url}")

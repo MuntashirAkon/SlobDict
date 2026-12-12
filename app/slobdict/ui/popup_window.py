@@ -203,6 +203,7 @@ class LookupPopupWindow(Gtk.ApplicationWindow):
         key = quote(entry.term, safe="")
         source = quote(entry.dict_id, safe="")
         url = f"http://127.0.0.1:{self.server.get_port()}/slob/{source}/{key}?blob={entry.term_id}"
+        url += "&fit_image=1"
         self.webview.load_uri(url)
 
     def _on_dictionary_toggled(self, button, index: int) -> None:
