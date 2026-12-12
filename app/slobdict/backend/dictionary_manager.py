@@ -298,8 +298,8 @@ class DictionaryManager:
             source_path: Path to dictionary file or directory
             source_format: Optional PyGlossary format name (e.g., 'StarDict', 'MDict').
                           If not provided, will attempt auto-detection.
-            output_name: Optional custom output filename (without extension).
-                        If not provided, uses the source name.
+            output_name: Optional fallback label for dictionaries without a
+                        label tag. Stored filenames always use the SLOB UUID.
                         
         Returns:
             Dictionary filename (*.slob) if successful, None on error
@@ -313,42 +313,16 @@ class DictionaryManager:
         try:
             source = self._validate_input_source(source_path)
             
-            # Determine output filename
-            if output_name:
-                slob_filename = output_name + '.slob'
-            else:
-                slob_filename = source.stem + '.slob'
-            
-            slob_dest = self.dicts_dir / slob_filename
+            # Build into a temporary file first, identified by the SLOB UUID.
+            fd, staging_name = tempfile.mkstemp(
+                prefix=".import-", suffix=".slob", dir=self.dicts_dir
+            )
+            os.close(fd)
+            staging_path = Path(staging_name)
             
             # Log format info
             format_info = f" (format: {source_format})" if source_format else ""
             logger.debug(f"Importing dictionary: {source.name}{format_info}")
-            
-            # Check if file already exists
-            if slob_dest.exists():
-                try:
-                    metadata = self._extract_metadata(str(slob_dest), output_name or source.stem)
-                except Exception as error:
-                    if source == slob_dest.resolve():
-                        raise RuntimeError(
-                            f"Existing dictionary is not a valid SLOB file: {error or type(error).__name__}"
-                        ) from error
-                    logger.warning(
-                        "Removing invalid existing dictionary output %s: %s",
-                        slob_filename,
-                        error or type(error).__name__,
-                    )
-                    slob_dest.unlink(missing_ok=True)
-                    if self.metadata.pop(slob_filename, None) is not None:
-                        self._save_metadata()
-                else:
-                    if slob_filename not in self.metadata:
-                        metadata['enabled'] = True
-                        self.metadata[slob_filename] = metadata
-                        self._save_metadata()
-                    logger.info("Dictionary already imported: %s", slob_filename)
-                    return slob_filename
             
             # Detect if source is already SLOB
             is_slob_source = False
@@ -358,26 +332,42 @@ class DictionaryManager:
             # Convert or copy to SLOB
             if is_slob_source:
                 logger.debug(f"Copying SLOB file: {source.name}")
-                self._copy_slob_file(source, slob_dest)
+                self._copy_slob_file(source, staging_path)
             else:
                 logger.debug(f"Converting to SLOB{' using format: ' + source_format if source_format else ''}...")
-                self._convert_to_slob(source, slob_dest, source_format)
+                self._convert_to_slob(source, staging_path, source_format)
             
             # Extract metadata from the SLOB file
             try:
-                metadata = self._extract_metadata(str(slob_dest), output_name or source.stem)
+                metadata = self._extract_metadata(str(staging_path), output_name or source.stem)
             except Exception as e:
-                had_metadata = self.metadata.pop(slob_filename, None) is not None
-                slob_dest.unlink(missing_ok=True)
-                if had_metadata:
-                    self._save_metadata()
                 reason = str(e) or type(e).__name__
                 raise RuntimeError(
                     f"Imported file is incomplete or invalid: {reason}"
                 ) from e
 
+            slob_filename = f"{metadata['id']}.slob"
+            slob_dest = self.dicts_dir / slob_filename
+            uri = metadata.get("uri")
+            replacements = [
+                filename for filename, existing in self.metadata.items()
+                if filename != slob_filename and uri and existing.get("uri") == uri
+            ]
+            old_enabled = next((
+                self.metadata[filename].get("enabled", True)
+                for filename in replacements
+            ), None)
+            # UUID duplicates are the same SLOB identity, and a matching URI is
+            # the logical identity across regenerated SLOB files/versions.
+            os.replace(staging_path, slob_dest)
+            for filename in replacements:
+                (self.dicts_dir / filename).unlink(missing_ok=True)
+                self.metadata.pop(filename, None)
+            metadata['enabled'] = (
+                old_enabled if old_enabled is not None
+                else self.metadata.get(slob_filename, {}).get("enabled", True)
+            )
             self.metadata[slob_filename] = metadata
-            self.metadata[slob_filename]['enabled'] = True
             self._save_metadata()
             logger.debug("✓ Successfully imported: %s", slob_filename)
             
@@ -398,6 +388,9 @@ class DictionaryManager:
         except Exception as e:
             logger.exception("Unexpected error importing dictionary")
             raise
+        finally:
+            if 'staging_path' in locals():
+                staging_path.unlink(missing_ok=True)
 
     def import_catalog_dictionary(self, dictionary, catalog_source: str) -> Optional[str]:
         """Download, verify, and import a catalog dictionary."""
@@ -574,22 +567,7 @@ class DictionaryManager:
 
     def _import_catalog_slob(self, source_path: Path, output_name: str) -> str:
         """Copy a catalog SLOB directly, without invoking PyGlossary."""
-        filename = f"{output_name}.slob"
-        destination = self.dicts_dir / filename
-        if not destination.exists():
-            self._copy_slob_file(source_path, destination)
-        try:
-            metadata = self._extract_metadata(str(destination), output_name)
-        except Exception:
-            destination.unlink(missing_ok=True)
-            had_metadata = self.metadata.pop(filename, None) is not None
-            if had_metadata:
-                self._save_metadata()
-            raise
-        metadata['enabled'] = True
-        self.metadata[filename] = metadata
-        self._save_metadata()
-        return filename
+        return self.import_dictionary(str(source_path), output_name=output_name)
 
     def _extract_metadata(self, dict_path: str, stem: str) -> Dict[str, Any]:
         """
