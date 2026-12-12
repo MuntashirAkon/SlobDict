@@ -381,7 +381,9 @@ class MainWindow(Adw.ApplicationWindow):
             if not selected_text or selected_text.strip() == "":
                 return
             
-            self.perform_lookup(selected_text.strip())
+            # Show the best available result in the webview as well as
+            # populating the search field.
+            self.perform_lookup(selected_text.strip(), select_first=True)
         except Exception as e:
             logger.warning(f"Error in _on_get_selection_for_lookup: {e}")
 
