@@ -843,7 +843,14 @@ class MainWindow(Adw.ApplicationWindow):
         if (parsed.scheme != "http"
                 or parsed.netloc != f"127.0.0.1:{self.http_port}"
                 or not parsed.path.startswith("/slob/")):
-            return False
+            # Dictionary content can contain arbitrary web links. Keep those
+            # out of the embedded webview and let the desktop handle them.
+            decision.ignore()
+            try:
+                Gio.AppInfo.launch_default_for_uri(uri, None)
+            except GLib.Error:
+                logger.exception("Could not open external URI: %s", uri)
+            return True
 
         parts = parsed.path.split("/", 3)
         if len(parts) != 4:
