@@ -32,6 +32,8 @@ class SettingsManager:
             'port': 8013,
             'zoom_level': 1.0,
             'catalog_last_checked': 0,
+            'auto_update_catalogs': True,
+            'catalog_check_interval_days': 7,
         }
         
         # Callbacks for settings changes
@@ -170,6 +172,26 @@ class SettingsManager:
     @catalog_last_checked.setter
     def catalog_last_checked(self, value: int) -> None:
         self._set("catalog_last_checked", int(value))
+
+    @property
+    def auto_update_catalogs(self) -> bool:
+        """Whether catalogs are refreshed automatically."""
+        return bool(self._get("auto_update_catalogs", True))
+
+    @auto_update_catalogs.setter
+    def auto_update_catalogs(self, value: bool) -> None:
+        self._set("auto_update_catalogs", bool(value))
+
+    @property
+    def catalog_check_interval_days(self) -> int:
+        """Number of days between automatic catalog refreshes."""
+        return int(self._get("catalog_check_interval_days", 7))
+
+    @catalog_check_interval_days.setter
+    def catalog_check_interval_days(self, value: int) -> None:
+        if not 1 <= value <= 365:
+            raise ValueError("Catalog check interval must be between 1 and 365 days")
+        self._set("catalog_check_interval_days", int(value))
 
     def register_callback(self, key: str, callback: Callable) -> None:
         """

@@ -91,6 +91,39 @@ class PreferencesDialog(Adw.PreferencesWindow):
         javascript_row.set_active(javascript_enabled)
         javascript_row.connect("notify::active", self._on_javascript_changed)
         content_group.add(javascript_row)
+
+        # Catalog update section
+        catalog_group = Adw.PreferencesGroup()
+        catalog_group.set_title(_("Catalog Updates"))
+        page.add(catalog_group)
+
+        catalog_updates_row = Adw.SwitchRow()
+        catalog_updates_row.set_title(_("Automatically Refresh Catalogs"))
+        catalog_updates_row.set_subtitle(_("Check for dictionary updates without downloading dictionary files"))
+        catalog_updates_row.set_active(self.settings_manager.auto_update_catalogs)
+        catalog_updates_row.connect("notify::active", self._on_auto_catalog_updates_changed)
+        catalog_group.add(catalog_updates_row)
+
+        interval_row = Adw.ActionRow()
+        interval_row.set_title(_("Check Interval"))
+        interval_row.set_subtitle(_("Days between automatic catalog checks"))
+        interval_row.set_activatable(False)
+        interval_adjustment = Gtk.Adjustment(
+            value=self.settings_manager.catalog_check_interval_days,
+            lower=1,
+            upper=365,
+            step_increment=1,
+            page_increment=7,
+            page_size=0,
+        )
+        interval_spin = Gtk.SpinButton(adjustment=interval_adjustment, climb_rate=1, digits=0)
+        interval_spin.set_numeric(True)
+        interval_spin.set_width_chars(4)
+        interval_spin.set_valign(Gtk.Align.CENTER)
+        interval_spin.connect("value-changed", self._on_catalog_interval_changed)
+        interval_row.add_suffix(interval_spin)
+        catalog_group.add(interval_row)
+        interval_row.set_sensitive(self.settings_manager.auto_update_catalogs)
         
         # History section
         history_group = Adw.PreferencesGroup()
@@ -123,6 +156,8 @@ class PreferencesDialog(Adw.PreferencesWindow):
         self.remote_content_row = remote_content_row
         self.javascript_row = javascript_row
         self.history_row = history_row
+        self.catalog_updates_row = catalog_updates_row
+        self.catalog_interval_row = interval_row
 
     def _on_appearance_changed(self, combo_row, param) -> None:
         """Handle appearance selection change."""
@@ -150,6 +185,14 @@ class PreferencesDialog(Adw.PreferencesWindow):
         """Handle history enabled toggle."""
         enabled = switch_row.get_active()
         self.settings_manager.enable_history = enabled
+
+    def _on_auto_catalog_updates_changed(self, switch_row, param) -> None:
+        enabled = switch_row.get_active()
+        self.settings_manager.auto_update_catalogs = enabled
+        self.catalog_interval_row.set_sensitive(enabled)
+
+    def _on_catalog_interval_changed(self, spin_button) -> None:
+        self.settings_manager.catalog_check_interval_days = spin_button.get_value_as_int()
 
     def _on_choose_clear_data_clicked(self, row: Adw.ActionRow) -> None:
         """Choose one or more data types to clear."""

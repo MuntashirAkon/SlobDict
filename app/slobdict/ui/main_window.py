@@ -139,6 +139,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.navigation_history = MainWindow.NavigationHistory()
         self.current_entry: Optional[DictEntry] = None  # Track current entry being displayed
         self.current_style: Optional[str] = None  # Stylesheet tracking
+        self.catalog_check_running = False
         self.zoom_level = self.settings_manager.zoom_level
         self.load_remote = self.settings_manager.load_remote_content
         self.remote_reload_pending: bool = False    # Tracks if reload is in progress
@@ -179,6 +180,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.settings_manager.register_callback('force_dark_mode', self._on_force_dark_changed)
         self.settings_manager.register_callback('enable_javascript', self._on_javascript_changed)
         self.settings_manager.register_callback('load_remote_content', self._on_remote_content_changed)
+        self.settings_manager.register_callback('auto_update_catalogs', self._on_catalog_update_preferences_changed)
+        self.settings_manager.register_callback('catalog_check_interval_days', self._on_catalog_update_preferences_changed)
 
     def _setup_ui(self) -> None:
         """Setup UI elements from template."""
@@ -445,16 +448,34 @@ class MainWindow(Adw.ApplicationWindow):
     def on_window_shown(self, widget) -> None:
         """Focus search entry when window is shown."""
         self.search_entry.grab_focus()
+        self._maybe_check_catalog_updates()
+
+    def _maybe_check_catalog_updates(self) -> None:
+        if not self.settings_manager.auto_update_catalogs or self.catalog_check_running:
+            return
         now = int(time.time())
-        if now - self.settings_manager.catalog_last_checked >= 7 * 24 * 60 * 60:
+        interval_seconds = self.settings_manager.catalog_check_interval_days * 24 * 60 * 60
+        if now - self.settings_manager.catalog_last_checked >= interval_seconds:
             self.settings_manager.catalog_last_checked = now
+            self.catalog_check_running = True
             self.executor.submit(self._refresh_catalogs_for_updates)
 
     def _refresh_catalogs_for_updates(self) -> None:
-        self.slob_client.catalog_manager.load_configured_catalogs(force_refresh=True)
-        GLib.idle_add(
-            self._set_catalog_update_banner, self._catalog_updates_available()
-        )
+        has_updates = self._catalog_updates_available()
+        try:
+            self.slob_client.catalog_manager.load_configured_catalogs(force_refresh=True)
+            has_updates = self._catalog_updates_available()
+        except Exception:
+            logger.exception("Failed to check for catalog updates")
+        GLib.idle_add(self._on_catalog_update_check_complete, has_updates)
+
+    def _on_catalog_update_check_complete(self, has_updates: bool) -> bool:
+        self.catalog_check_running = False
+        self._set_catalog_update_banner(has_updates)
+        return GLib.SOURCE_REMOVE
+
+    def _on_catalog_update_preferences_changed(self, key: str, value) -> None:
+        self._maybe_check_catalog_updates()
 
     def _catalog_updates_available(self) -> bool:
         for metadata in self.slob_client.dict_manager.metadata.values():
