@@ -299,8 +299,7 @@ class MainWindow(Adw.ApplicationWindow):
         force_dark: bool = self.settings_manager.force_dark
         self._apply_dark_mode_css(force_dark)
 
-        from ..utils.utils import get_init_html
-        self.webview.load_html(get_init_html(force_dark))
+        self._load_welcome_page(force_dark)
         
         # Enable/disable JavaScript
         enable_js: bool = self.settings_manager.enable_javascript
@@ -328,6 +327,15 @@ class MainWindow(Adw.ApplicationWindow):
                 None
             )
             self.manager.add_style_sheet(self.current_style)
+
+    def _load_welcome_page(self, force_dark: Optional[bool] = None) -> None:
+        from ..utils.utils import get_init_html
+        installed = self.slob_client.dict_manager.get_dictionaries()
+        if force_dark is None:
+            force_dark = self.settings_manager.force_dark
+        self.webview.load_html(
+            get_init_html(force_dark, bool(installed), bool(self.slob_client.dictionaries))
+        )
 
     def _on_context_menu(self,
         webview: WebKit.WebView,
@@ -398,8 +406,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._apply_dark_mode_css(value)
         if hasattr(self, 'webview'):
             if self.webview.get_uri() is None or self.webview.get_uri() == "about:blank":
-                from ..utils.utils import get_init_html
-                self.webview.load_html(get_init_html(value))
+                self._load_welcome_page(value)
 
     def _on_javascript_changed(self, key: str, value: bool) -> None:
         """Handle JavaScript setting change."""
@@ -444,6 +451,10 @@ class MainWindow(Adw.ApplicationWindow):
             self._on_history_search_changed(self.history_search_entry)
         if hasattr(self, 'catalog_update_banner'):
             self._set_catalog_update_banner(self._catalog_updates_available())
+        if (self.current_entry is None and self.search_entry.get_text() == ""
+                and hasattr(self, 'webview')
+                and self.webview.get_uri() in (None, "about:blank")):
+            self._load_welcome_page()
 
     def on_window_shown(self, widget) -> None:
         """Focus search entry when window is shown."""

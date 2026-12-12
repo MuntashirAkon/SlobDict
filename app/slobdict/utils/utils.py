@@ -80,7 +80,11 @@ def get_config_dir() -> Path:
     config_dir.mkdir(parents=True, exist_ok=True)
     return config_dir
 
-def get_init_html(force_dark: bool) -> str:
+def get_init_html(
+    force_dark: bool,
+    has_dictionaries: bool = True,
+    has_enabled_dictionaries: bool = True,
+) -> str:
     html_path = Path(__file__).parent / "intro.html"
     theme_colors = get_theme_colors()
     if is_dark_mode() and force_dark: # Force dark => color inversion
@@ -88,10 +92,24 @@ def get_init_html(force_dark: bool) -> str:
     else:
         css_vars = '; '.join([f"{k}: {v}" for k,v in theme_colors.items()])
     try:
+        if not has_dictionaries:
+            subtitle = _('No dictionaries are installed. Add a new dictionary in the Dictionaries dialog.')
+            hint = _('Open the Dictionaries dialog.')
+            shortcut = '<kbd>Ctrl</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>D</kbd>'
+        elif not has_enabled_dictionaries:
+            subtitle = _('No dictionaries are enabled. Enable an existing or add a new dictionary in the Dictionaries dialog')
+            hint = _('Open the Dictionaries dialog.')
+            shortcut = '<kbd>Ctrl</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>D</kbd>'
+        else:
+            subtitle = _('Start typing a word in the lookup field to see its definitions here.')
+            hint = _('Focus lookup field')
+            shortcut = '<kbd>Ctrl</kbd><span>+</span><kbd>L</kbd>'
+
         replacements = {
             '.ROOT_CSS {}': f':root {{ {css_vars} }}',
-            '{SUBTITLE}': _('Start typing a word in the search field to see its definitions here.'),
-            '{HINT}': _('Focus lookup field')
+            '{SUBTITLE}': subtitle,
+            '{SHORTCUT}': shortcut,
+            '{HINT}': hint,
         }
         with open(html_path, 'r') as f:
             text = str(f.read())
