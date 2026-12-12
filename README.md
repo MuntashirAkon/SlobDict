@@ -42,7 +42,9 @@ Run `slobdict -h` or `flatpak run dev.muntashir.SlobDictGTK -h` for help.
 
 ### GNOME Extension
 
-There is a separate GNOME extension that looks up the primary selection using a four-finger touchpad gesture or a keyboard shortcut you configure. The extension reads the primary selection when you trigger a lookup. Wayland users must log out and log back in after installing or updating the extension.
+[![Get it on GNOME Extensions](https://extensions.gnome.org/screenshot/get_it_on_gnome_extensions.png)](https://extensions.gnome.org/extension/9547/slob-dictionary-quick-lookup/)
+
+Slob Dictionary Quick Lookup looks up the primary selection using a four-finger touchpad gesture or a keyboard shortcut you configure. The extension reads the primary selection when you trigger a lookup. Wayland users must log out and log back in after installing or updating the extension.
 
 ### Permissions Used
 
@@ -69,7 +71,7 @@ sudo dnf install meson ninja-build
 ### Build and Run Locally
 
 ```sh
-./scripts/mason_run_local.sh
+./scripts/meson_run_local.sh
 ```
 
 or
